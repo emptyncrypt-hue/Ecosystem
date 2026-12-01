@@ -5,7 +5,7 @@
   "artifacts": [
     {
       "path": ".github/workflows/deploy-cloud-run.yml",
-      "sha256": "a7f3521bda85fac12f7879ad0ee033edfaecb4b4f777407c5bff82870f6d1c86"
+      "sha256": "c499d0d809584bb152b13adef92ae7bece83d8663458f71fdd77065b496af9a9"
     },
     {
       "path": ".github/workflows/verify.yml",
