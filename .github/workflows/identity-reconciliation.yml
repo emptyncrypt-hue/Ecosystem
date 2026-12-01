@@ -53,7 +53,7 @@ jobs:
           required = [
               '[[ "$PROJECT_ID" == "driven-crawler-502217f6" ]]',
               '[[ "$ARTIFACT_REGISTRY_REPOSITORY" == "dunesub-artifact-repo" ]]',
-              r"^europe-west1-docker\\.pkg\\.dev/driven-crawler-502217f6/dunesub-artifact-repo/plammih@sha256:",
+              '[[ "$IMAGE_URI" == "europe-west1-docker.pkg.dev/driven-crawler-502217f6/dunesub-artifact-repo/plammih@sha256:"* ]]',
               '--project "$PROJECT_ID"',
               '--no-allow-unauthenticated',
           ]
