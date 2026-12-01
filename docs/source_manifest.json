@@ -299,10 +299,10 @@
     },
     {
       "path": "config/README.md",
-      "section": "Google Cloud identity federation and Cloud Run deployment guidance",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
       "size_bytes": 4914,
       "sha256": "d5497f82399e565b5021528737e9452d2f1afc3143e55a49989244fcc33cce23",
@@ -312,10 +312,10 @@
     },
     {
       "path": "config/variables.tf",
-      "section": "Validated configuration inputs for repository-scoped GitHub OIDC federation",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
       "size_bytes": 2158,
       "sha256": "bc73bcb165f38832f7d52a5e76bcf6c568070de16d0de8c034f97aae15340056",
@@ -325,23 +325,23 @@
     },
     {
       "path": "config/workload_identity_federation.tf",
-      "section": "Google Cloud Workload Identity Federation pool, provider and least-privilege service identities",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 3508,
-      "sha256": "a1d4c0aad421b8ec666383c09c7f711c306936e3ca46ef7a1bfe4aa90fb9824c",
+      "size_bytes": 3499,
+      "sha256": "ceade7b457bbc934967b1bf4cfb09a774ece24703b5ab7b8a1fc444024b3a0b2",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
     },
     {
       "path": "config/outputs.tf",
-      "section": "Terraform outputs required to configure GitHub Actions variables",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
       "size_bytes": 729,
       "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d",
@@ -351,10 +351,10 @@
     },
     {
       "path": "config/versions.tf",
-      "section": "Pinned Google Terraform provider and Terraform version constraints",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
       "size_bytes": 214,
       "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966",
@@ -364,13 +364,13 @@
     },
     {
       "path": ".github/workflows/deploy-cloud-run.yml",
-      "section": "Manual production Cloud Run deployment workflow using GitHub OIDC and immutable Artifact Registry digests",
+      "section": "Derived Google Cloud deployment integration",
       "source_title": "Derived Ecosystem deployment integration",
       "caveats": [
-        "New implementation is repository code; it is not evidence that the Google Cloud resources have been provisioned or a service deployed."
+        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 3363,
-      "sha256": "f1f91ad4339606a402a9683c11833dae67c9a975f2646a02e6e42605b20a9c8d",
+      "size_bytes": 3352,
+      "sha256": "5b3e569982654787680276fb40a348bd3d97b405f1bbee697c4c5d71e1f0b509",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
