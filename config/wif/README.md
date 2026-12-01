@@ -60,6 +60,7 @@ Use Terraform outputs to set repository or environment Actions variables:
 - \`GCP_WIF_PROVIDER\`: output \`github_workload_identity_provider\`.
 - \`GCP_DEPLOYER_SERVICE_ACCOUNT\`: output \`github_deployer_service_account\`.
 - \`GCP_RUNTIME_SERVICE_ACCOUNT\`: output \`cloud_run_runtime_service_account\`.
+- \`GCP_ARTIFACT_REGISTRY_REPOSITORY\`: exact repository name passed as \`artifact_registry_repository\` to Terraform.
 
 Protect the GitHub \`production\` Environment with required reviewers. The
 manual-only deployment workflow accepts only immutable Artifact Registry
