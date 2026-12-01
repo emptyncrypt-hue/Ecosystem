@@ -64,3 +64,26 @@ variable "runtime_service_account_id" {
   type        = string
   default     = "ecosystem-runtime"
 }
+
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID used to prevent repository-name reuse attacks."
+  type        = string
+  default     = "1295627114"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "github_repository_id must be numeric."
+  }
+}
+
+variable "github_repository_owner_id" {
+  description = "Immutable GitHub repository owner ID used to prevent owner-name reuse attacks."
+  type        = string
+  default     = "300857544"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_owner_id))
+    error_message = "github_repository_owner_id must be numeric."
+  }
+}
