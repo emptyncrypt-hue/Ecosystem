@@ -38,6 +38,7 @@ jobs:
       WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
       DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
       RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      ARTIFACT_REGISTRY_REPOSITORY: ${{ vars.GCP_ARTIFACT_REGISTRY_REPOSITORY }}
       SERVICE_NAME: ${{ inputs.service_name }}
       IMAGE_URI: ${{ inputs.image_uri }}
       REGION: ${{ inputs.region }}
@@ -46,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ -n "$PROJECT_ID" && -n "$WIF_PROVIDER" && -n "$DEPLOYER_SERVICE_ACCOUNT" && -n "$RUNTIME_SERVICE_ACCOUNT" ]] || {
+          [[ -n "$PROJECT_ID" && -n "$WIF_PROVIDER" && -n "$DEPLOYER_SERVICE_ACCOUNT" && -n "$RUNTIME_SERVICE_ACCOUNT" && -n "$ARTIFACT_REGISTRY_REPOSITORY" ]] || {
             echo "Required GCP Actions variables are missing." >&2
             exit 1
           }
@@ -58,7 +59,8 @@ jobs:
             echo "Invalid Google Cloud region." >&2
             exit 1
           }
-          [[ "$IMAGE_URI" =~ ^[a-z0-9-]+-docker\.pkg\.dev/${PROJECT_ID}/[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$ ]] || {
+          [[ "$ARTIFACT_REGISTRY_REPOSITORY" =~ ^[a-z][a-z0-9-]{0,62}[a-z0-9]$ ]] || { echo "Invalid Artifact Registry repository variable." >&2; exit 1; }
+          [[ "$IMAGE_URI" =~ ^[a-z0-9-]+-docker\.pkg\.dev/${PROJECT_ID}/${ARTIFACT_REGISTRY_REPOSITORY}/[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$ ]] || {
             echo "Image must be an immutable Artifact Registry digest in the configured project." >&2
             exit 1
           }
