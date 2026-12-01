@@ -113,6 +113,35 @@ jobs:
           path = Path("config/wif/terraform.tfvars.example.json")
           path.write_text(json.dumps(canonical, indent=2) + "\n")
           print(f"Reconciled {path}")
+          deploy_path = Path(".github/workflows/deploy-cloud-run.yml")
+          deploy_lines = deploy_path.read_text().splitlines()
+          guard_marker = "      - name: Enforce telemetry-backed identity"
+          if guard_marker not in deploy_lines:
+              auth_index = next((i for i, line in enumerate(deploy_lines) if line == "      - name: Authenticate to Google Cloud using GitHub OIDC"), None)
+              if auth_index is None:
+                  raise SystemExit("Cannot locate Google authentication step for safe remediation")
+              guard = [
+                  "      - name: Enforce telemetry-backed identity",
+                  "        shell: bash",
+                  "        run: |",
+                  "          set -euo pipefail",
+                  '          [[ "$PROJECT_ID" == "driven-crawler-502217f6" ]] || { echo "Unexpected GCP project ID" >&2; exit 1; }',
+                  '          [[ "$ARTIFACT_REGISTRY_REPOSITORY" == "dunesub-artifact-repo" ]] || { echo "Unexpected Artifact Registry repository" >&2; exit 1; }',
+                  '          [[ "$IMAGE_URI" == "europe-west1-docker.pkg.dev/driven-crawler-502217f6/dunesub-artifact-repo/plammih@sha256:"* ]] || { echo "Unexpected immutable image path" >&2; exit 1; }',
+              ]
+              deploy_lines[auth_index:auth_index] = guard
+          if not any('--project "$PROJECT_ID"' in line for line in deploy_lines):
+              region_index = next((i for i, line in enumerate(deploy_lines) if '--region "$REGION"' in line), None)
+              if region_index is None:
+                  raise SystemExit("Cannot locate Cloud Run region argument for safe remediation")
+              deploy_lines.insert(region_index + 1, '            --project "$PROJECT_ID" \\')
+          if not any("--no-allow-unauthenticated" in line for line in deploy_lines):
+              quiet_index = next((i for i, line in enumerate(deploy_lines) if "--quiet" in line), None)
+              if quiet_index is None:
+                  raise SystemExit("Cannot locate Cloud Run quiet argument for safe remediation")
+              deploy_lines.insert(quiet_index, "            --no-allow-unauthenticated \\\")
+          deploy_path.write_text("\\n".join(deploy_lines) + "\\n")
+          print(f"Reconciled {deploy_path}")
           PY
       - name: Open a corrective pull request when changes are required
         env:
@@ -120,7 +149,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- config/wif/terraform.tfvars.example.json; then
+          if git diff --quiet -- config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml; then
             echo "No remediation required; canonical identity file is already synchronized."
             exit 0
           fi
@@ -128,11 +157,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add config/wif/terraform.tfvars.example.json
+          git add config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml
           git commit -m "fix(identity): reconcile telemetry-backed GCP project and registry"
           git push --set-upstream origin "$branch"
           gh pr create \
             --base main \
             --head "$branch" \
             --title "Remediate Ecosystem cloud identity drift" \
-            --body "Reconciles the Terraform variable example to the saved telemetry identity: project `driven-crawler-502217f6`, Artifact Registry `europe-west1/dunesub-artifact-repo`, image `plammih`. No cloud resources are provisioned by this change."
+            --body "Reconciles Terraform variables and deployment guardrails to the saved telemetry identity: project `driven-crawler-502217f6`, Artifact Registry `europe-west1/dunesub-artifact-repo`, image `plammih`. No cloud resources are provisioned by this change."
