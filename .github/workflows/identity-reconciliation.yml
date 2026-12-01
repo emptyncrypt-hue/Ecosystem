@@ -139,8 +139,8 @@ jobs:
               quiet_index = next((i for i, line in enumerate(deploy_lines) if "--quiet" in line), None)
               if quiet_index is None:
                   raise SystemExit("Cannot locate Cloud Run quiet argument for safe remediation")
-              deploy_lines.insert(quiet_index, "            --no-allow-unauthenticated \\\")
-          deploy_path.write_text("\\n".join(deploy_lines) + "\\n")
+              deploy_lines[quiet_index] = '            --no-allow-unauthenticated --quiet'
+          deploy_path.write_text("\n".join(deploy_lines) + "\n")
           print(f"Reconciled {deploy_path}")
           PY
       - name: Open a corrective pull request when changes are required
