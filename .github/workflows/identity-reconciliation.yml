@@ -1,0 +1,139 @@
+name: Verify and remediate Ecosystem cloud identity
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      remediate:
+        description: Create a corrective pull request if identity configuration has drifted
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: "1. Verify telemetry-backed cloud identity"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPECTED_PROJECT_ID: driven-crawler-502217f6
+      EXPECTED_ARTIFACT_LOCATION: europe-west1
+      EXPECTED_ARTIFACT_REPOSITORY: dunesub-artifact-repo
+      EXPECTED_IMAGE_NAME: plammih
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify canonical identity and deployment guardrails
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          expected = {
+              "project_id": os.environ["EXPECTED_PROJECT_ID"],
+              "artifact_registry_location": os.environ["EXPECTED_ARTIFACT_LOCATION"],
+              "artifact_registry_repository": os.environ["EXPECTED_ARTIFACT_REPOSITORY"],
+              "image_name": os.environ["EXPECTED_IMAGE_NAME"],
+          }
+          config = json.loads(Path("config/wif/terraform.tfvars.example.json").read_text())
+          if config != expected:
+              raise SystemExit(f"Cloud identity drift: expected {expected}, found {config}")
+          if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", config["project_id"]):
+              raise SystemExit("Invalid Google Cloud project ID")
+          if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}[a-z0-9]", config["artifact_registry_repository"]):
+              raise SystemExit("Invalid Artifact Registry repository ID")
+
+          deploy = Path(".github/workflows/deploy-cloud-run.yml").read_text()
+          required = [
+              '[[ "$PROJECT_ID" == "driven-crawler-502217f6" ]]',
+              '[[ "$ARTIFACT_REGISTRY_REPOSITORY" == "dunesub-artifact-repo" ]]',
+              r"^europe-west1-docker\\.pkg\\.dev/driven-crawler-502217f6/dunesub-artifact-repo/plammih@sha256:",
+              '--project "$PROJECT_ID"',
+              '--no-allow-unauthenticated',
+          ]
+          for marker in required:
+              if marker not in deploy:
+                  raise SystemExit(f"Deployment guardrail missing: {marker}")
+          print("Identity verified: " + json.dumps(expected, sort_keys=True))
+          PY
+      - name: Validate Terraform configuration
+        run: |
+          terraform -chdir=config/wif fmt -check
+          terraform -chdir=config/wif init -backend=false -input=false
+          terraform -chdir=config/wif validate -no-color
+      - name: Publish verification evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/identity-evidence"
+          cat > "$RUNNER_TEMP/identity-evidence/verification.json" <<'JSON'
+          {
+            "status": "verified",
+            "project_id": "driven-crawler-502217f6",
+            "artifact_registry_location": "europe-west1",
+            "artifact_registry_repository": "dunesub-artifact-repo",
+            "image_name": "plammih",
+            "scope": "repository configuration only; no cloud API or runtime deployment was performed"
+          }
+          JSON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecosystem-cloud-identity-verification
+          path: ${{ runner.temp }}/identity-evidence/verification.json
+          if-no-files-found: error
+
+  remediate:
+    name: "2. Remediate identity drift through a pull request"
+    needs: verify
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.remediate == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Reconcile canonical Terraform variable file
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          canonical = {
+              "project_id": "driven-crawler-502217f6",
+              "artifact_registry_location": "europe-west1",
+              "artifact_registry_repository": "dunesub-artifact-repo",
+              "image_name": "plammih",
+          }
+          path = Path("config/wif/terraform.tfvars.example.json")
+          path.write_text(json.dumps(canonical, indent=2) + "\n")
+          print(f"Reconciled {path}")
+          PY
+      - name: Open a corrective pull request when changes are required
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- config/wif/terraform.tfvars.example.json; then
+            echo "No remediation required; canonical identity file is already synchronized."
+            exit 0
+          fi
+          branch="remediation/cloud-identity-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add config/wif/terraform.tfvars.example.json
+          git commit -m "fix(identity): reconcile telemetry-backed GCP project and registry"
+          git push --set-upstream origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "Remediate Ecosystem cloud identity drift" \
+            --body "Reconciles the Terraform variable example to the saved telemetry identity: project `driven-crawler-502217f6`, Artifact Registry `europe-west1/dunesub-artifact-repo`, image `plammih`. No cloud resources are provisioned by this change."
