@@ -330,8 +330,8 @@
       "caveats": [
         "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 4495,
-      "sha256": "45cd60cd1aa5ab7facf68c2cadc08c97b2bd03dbac33234181d566d2b971e186",
+      "size_bytes": 4515,
+      "sha256": "99bc484d60d1247292552427b231a18116bdb98ab06916398c73fde82ebfd29d",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
