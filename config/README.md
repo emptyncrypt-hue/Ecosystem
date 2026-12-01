@@ -37,6 +37,7 @@ Plan with your actual organization and project IDs:
 terraform -chdir=config plan \
   -var='organization_id=123456789' \
   -var='project_id=your-admin-project'
+  -var='artifact_registry_repository=ecosystem-images'
 ```
 
 If a policy for this constraint already exists, import it into the Terraform
