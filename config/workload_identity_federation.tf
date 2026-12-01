@@ -76,6 +76,24 @@ resource "google_service_account_iam_member" "github_workload_identity_user" {
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.github_repository_id}"
 }
 
+resource "google_project_iam_custom_role" "cloud_run_service_policy" {
+  project     = var.project_id
+  role_id     = "ecosystemCloudRunServicePolicy"
+  title       = "Ecosystem Cloud Run service policy manager"
+  description = "Allows the protected deployment workflow to enforce private invocation policy on Cloud Run services."
+  permissions = [
+    "run.services.getIamPolicy",
+    "run.services.setIamPolicy",
+  ]
+  stage = "GA"
+}
+
+resource "google_project_iam_member" "deployer_run_service_policy" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.cloud_run_service_policy.name
+  member  = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 resource "google_project_iam_member" "deployer_run_developer" {
   project = var.project_id
   role    = "roles/run.developer"
