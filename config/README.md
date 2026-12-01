@@ -99,3 +99,5 @@ has occurred.
 
 
 The trust condition uses immutable GitHub repository ID `1295627114` and owner ID `300857544`, not repository or owner names. This prevents a deleted-and-recreated repository name from inheriting the deployment trust. The pool admission condition additionally restricts the `main` ref and `workflow_dispatch` event.
+
+The provider admission condition is additionally bound to the `production` GitHub Environment and the exact `.github/workflows/deploy-cloud-run.yml` workflow on `main`. Configure required reviewers and deployment branch restrictions on that environment in GitHub Settings; the workflow file alone cannot enforce reviewer approval.
