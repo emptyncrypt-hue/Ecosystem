@@ -11,11 +11,17 @@ test('inventory verifies pinned SHA-256 artifacts and five mandatory gates', asy
   try {
     await mkdir(path.join(root, 'inventory'));
     await mkdir(path.join(root, 'src'));
+    await mkdir(path.join(root, 'docs'));
     const bytes = Buffer.from('trusted source');
+    const digest = createHash('sha256').update(bytes).digest('hex');
     await writeFile(path.join(root, 'src/example.txt'), bytes);
+    await writeFile(path.join(root, 'docs/source_manifest.json'), JSON.stringify({
+      schema_version: 1, target_repository: 'emptyncrypt-hue/Ecosystem',
+      source_files: [{ path: 'src/example.txt', sha256: digest }]
+    }));
     await writeFile(path.join(root, 'inventory/repository.json'), JSON.stringify({
       schemaVersion: 1, algorithm: 'sha256', sourceManifest: 'docs/source_manifest.json',
-      artifacts: [{ path: 'src/example.txt', sha256: createHash('sha256').update(bytes).digest('hex') }]
+      artifacts: [{ path: 'src/example.txt', sha256: digest }]
     }));
     await writeFile(path.join(root, 'inventory/acceptance-gates.json'), JSON.stringify({
       schemaVersion: 1, signatureAlgorithm: 'Ed25519',
@@ -31,8 +37,13 @@ test('inventory rejects path traversal and duplicate entries', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'ecosystem-inventory-'));
   try {
     await mkdir(path.join(root, 'inventory'));
+    await mkdir(path.join(root, 'docs'));
+    await writeFile(path.join(root, 'docs/source_manifest.json'), JSON.stringify({
+      schema_version: 1, target_repository: 'emptyncrypt-hue/Ecosystem', source_files: []
+    }));
     await writeFile(path.join(root, 'inventory/repository.json'), JSON.stringify({
-      schemaVersion: 1, algorithm: 'sha256', artifacts: [{ path: '../escape', sha256: '0'.repeat(64) }]
+      schemaVersion: 1, algorithm: 'sha256', sourceManifest: 'docs/source_manifest.json',
+      artifacts: [{ path: '../escape', sha256: '0'.repeat(64) }]
     }));
     await writeFile(path.join(root, 'inventory/acceptance-gates.json'), JSON.stringify({
       schemaVersion: 1, signatureAlgorithm: 'Ed25519',
