@@ -209,9 +209,9 @@
     },
     {
       "path": ".github/workflows/identity-reconciliation.yml",
-      "sha256": "540850100eb6bd30313807f685edc4a0de64c55c39b934132d78e775b79a98dd",
+      "sha256": "15b8186f20ca20d160428d9aa35fd02d3c491051d0cb1d3ba1b83aa239e6950b",
       "origin": "repository-authored configuration",
-      "size_bytes": 5762
+      "size_bytes": 8153
     },
     {
       "path": ".github/workflows/verify.yml",
