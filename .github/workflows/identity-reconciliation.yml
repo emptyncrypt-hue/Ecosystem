@@ -159,8 +159,8 @@ jobs:
               raise SystemExit("Inventory is missing a remediated artifact")
           if any(not any(item["path"] == path for item in source_manifest["source_files"]) for path in tracked):
               raise SystemExit("Source manifest is missing a remediated artifact")
-          inventory_path.write_text(json.dumps(inventory, indent=2) + "\\n")
-          source_manifest_path.write_text(json.dumps(source_manifest, indent=2) + "\\n")
+          inventory_path.write_text(json.dumps(inventory, indent=2) + "\n")
+          source_manifest_path.write_text(json.dumps(source_manifest, indent=2) + "\n")
           print("Reconciled inventory and source-manifest digests")
           PY
       - name: Open a corrective pull request when changes are required
