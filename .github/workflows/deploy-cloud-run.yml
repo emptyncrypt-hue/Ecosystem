@@ -34,13 +34,13 @@ jobs:
       contents: read
       id-token: write
     env:
-      PROJECT_ID: \${{ vars.GCP_PROJECT_ID }}
-      WIF_PROVIDER: \${{ vars.GCP_WIF_PROVIDER }}
-      DEPLOYER_SERVICE_ACCOUNT: \${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
-      RUNTIME_SERVICE_ACCOUNT: \${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
-      SERVICE_NAME: \${{ inputs.service_name }}
-      IMAGE_URI: \${{ inputs.image_uri }}
-      REGION: \${{ inputs.region }}
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      SERVICE_NAME: ${{ inputs.service_name }}
+      IMAGE_URI: ${{ inputs.image_uri }}
+      REGION: ${{ inputs.region }}
     steps:
       - name: Validate deployment inputs
         shell: bash
@@ -58,7 +58,7 @@ jobs:
             echo "Invalid Google Cloud region." >&2
             exit 1
           }
-          [[ "$IMAGE_URI" =~ ^[a-z0-9-]+-docker\.pkg\.dev/\${PROJECT_ID}/[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$ ]] || {
+          [[ "$IMAGE_URI" =~ ^[a-z0-9-]+-docker\.pkg\.dev/${PROJECT_ID}/[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$ ]] || {
             echo "Image must be an immutable Artifact Registry digest in the configured project." >&2
             exit 1
           }
@@ -70,9 +70,9 @@ jobs:
       - name: Authenticate to Google Cloud using GitHub OIDC
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: \${{ env.WIF_PROVIDER }}
-          service_account: \${{ env.DEPLOYER_SERVICE_ACCOUNT }}
-          project_id: \${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SERVICE_ACCOUNT }}
+          project_id: ${{ env.PROJECT_ID }}
           create_credentials_file: true
           export_environment_variables: true
 
