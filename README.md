@@ -10,11 +10,12 @@ Use Node.js 22.8 or later. The Node tools need no third-party packages.
 
 ```sh
 npm run check
+npm run validate:inventory
 npm run sync -- --output dist/ecosystem-sync.json
 npm run validate:payload -- --bundle dist/ecosystem-sync.json
 ```
 
-`npm run check` runs the tests, verifies the 25 imported artifact hashes and policy settings, and scans working-tree text files for known credential patterns. The generated synchronization bundle contains sorted source paths, byte counts, SHA-256 hashes, and the configured destination.
+`npm run check` runs the tests, validates payloads, verifies the canonical `inventory/repository.json` SHA-256 pins and five fail-closed acceptance gates, and scans working-tree text files for known credential patterns. `npm run verify:identity -- --build-digest SHA256 --receipts evidence/gate-receipts.json` additionally requires five signed Ed25519 gate receipts and `GACC_TRUSTED_ED25519_PUBLIC_KEY`; missing or invalid evidence fails closed. The generated synchronization bundle contains sorted source paths, byte counts, SHA-256 hashes, and the configured destination.
 
 ## Synchronize source files
 
@@ -53,6 +54,7 @@ The Squarespace connection uses `services/seo-injector`, a route Worker that pre
 - [CMEK organization policy setup](config/README.md)
 - [Active verification workflow](.github/workflows/verify.yml)
 - [SEO service setup, local verification, and deployment](docs/seo-agent.md)
+- [Canonical repository inventory and signed acceptance gates](../inventory/acceptance-gates.json)
 - [Cross-platform dashboard passkeys and recovery](docs/cross-platform-authentication.md)
 - [YubiKey PIV hardware key protection and Mac enrollment](docs/yubikey-piv.md)
 - [Node ACL contract](contracts/node_acl_smart_contract.sol)
