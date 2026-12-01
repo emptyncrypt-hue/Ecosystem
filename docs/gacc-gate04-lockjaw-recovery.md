@@ -17,3 +17,6 @@ A passing result includes the exact proof bytes (base64), SHA-256 of those exact
 The Node test runner discovers the synthetic-key tests automatically. Tests cover positive verification, concurrent replay, missing attestations, subject mismatches, invalid transition, disengaged LOCKJAW, expiry/future issue time, key reuse, and nonce-store failure.
 
 Unit tests do not constitute production acceptance. Real Gate-04 acceptance still requires configured trust roots, a shared atomic nonce store, real signed incident evidence, independent leader/observer authorities, and attachment of the generated receipt to the GACC incident evidence record. Until independently proven, Gate-04 remains NO-GO and LOCKJAW remains engaged.
+
+## Canonical acceptance integration status
+The current `inventory/acceptance-gates.json` and `verifyReceipts` generic receipt verifier do not yet register or consume this Gate-04 receipt schema. This recovery verifier is therefore an isolated evidence-verification component, not a completed release-gate integration. Do not treat its receipt or unit-test result as production Gate-04 acceptance; keep Gate-04 NO-GO and LOCKJAW engaged until the acceptance adapter, configured trust roots, shared nonce store, and real independent evidence are verified.

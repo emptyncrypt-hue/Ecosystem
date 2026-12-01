@@ -60,6 +60,10 @@
       "sha256": "d4b99c831c66e42237aeeaedf61d1c03ef495b5d2c1fe81ef2706151cbe2aba2"
     },
     {
+      "path": "docs/gacc-gate04-lockjaw-recovery.md",
+      "sha256": "5ca42a764935f71d28ee76e34971272f0fbec9d31d0012ff3bbcbac6710241de"
+    },
+    {
       "path": "examples/config/gacc.gitignore",
       "sha256": "c88ad28eb1c2127020f9ac0863438625708d6f17da7d8d134612b21995ebad18"
     },
@@ -88,8 +92,16 @@
       "sha256": "93599def87c227fed606587c47c6181f406fb92f994c3089182893d320129d58"
     },
     {
+      "path": "src/lockjaw-recovery.mjs",
+      "sha256": "6c6a1b3380acbe9e7d40112ccbc7a9ac62201992a83e86241ef9330fe3ee63f4"
+    },
+    {
       "path": "src/verify-inventory.mjs",
       "sha256": "ffc0be6360b2814cd36c0319bec4764a3089bdeed3d8f38b186985afdba78467"
+    },
+    {
+      "path": "test/lockjaw-recovery.test.mjs",
+      "sha256": "92706e912eb6e924428869c490494e0272b709d96c26a347f23ac09cd2d376dc"
     },
     {
       "path": "test/repository-inventory.test.mjs",
