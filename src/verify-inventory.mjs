@@ -11,7 +11,8 @@ export async function verifyInventory(root = process.cwd()) {
   const inventory = JSON.parse(await readFile(path.join(root, 'inventory/repository.json'), 'utf8'));
   const gates = JSON.parse(await readFile(path.join(root, 'inventory/acceptance-gates.json'), 'utf8'));
   if (inventory.schemaVersion !== 1 || inventory.algorithm !== 'sha256' || !Array.isArray(inventory.artifacts) || inventory.artifacts.length === 0) fail('Invalid repository inventory schema.');
-  const expectedGates = ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'];\n  if (gates.schemaVersion !== 1 || gates.signatureAlgorithm !== 'Ed25519' || !Array.isArray(gates.gates) || gates.gates.length !== expectedGates.length || new Set(gates.gates.map(g => g.id)).size !== expectedGates.length || expectedGates.some(id => !gates.gates.some(g => g.id === id && g.required === true && typeof g.acceptance === 'string' && g.acceptance.length > 0))) fail('Invalid fail-closed acceptance-gate policy.');
+  const expectedGates = ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'];
+  if (gates.schemaVersion !== 1 || gates.signatureAlgorithm !== 'Ed25519' || !Array.isArray(gates.gates) || gates.gates.length !== expectedGates.length || new Set(gates.gates.map(g => g.id)).size !== expectedGates.length || expectedGates.some(id => !gates.gates.some(g => g.id === id && g.required === true && typeof g.acceptance === 'string' && g.acceptance.length > 0))) fail('Invalid fail-closed acceptance-gate policy.');
   const seen = new Set();
   for (const item of inventory.artifacts) {
     if (!item || typeof item.path !== 'string' || item.path.startsWith('/') || item.path.split(/[\\/]/).includes('..') || !/^[a-f0-9]{64}$/.test(item.sha256) || seen.has(item.path)) fail('Invalid or duplicate inventory artifact entry.');
