@@ -201,7 +201,7 @@
       "caveats": [
         "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 3674,
+      "size_bytes": 4331,
       "sha256": "97efabefa9476e8b75249b799add1222c6ad280e29624128532fc3d177fccbb1",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
@@ -210,7 +210,8 @@
     {
       "path": ".github/workflows/identity-reconciliation.yml",
       "sha256": "540850100eb6bd30313807f685edc4a0de64c55c39b934132d78e775b79a98dd",
-      "origin": "repository-authored configuration"
+      "origin": "repository-authored configuration",
+      "size_bytes": 5762
     },
     {
       "path": ".github/workflows/verify.yml",
@@ -326,7 +327,8 @@
     {
       "path": "config/wif/terraform.tfvars.example.json",
       "sha256": "b776310325bee3ec7151ebe58b077bcdb15faf44b7bd8232861d4e9b2baf41db",
-      "origin": "repository-authored configuration"
+      "origin": "repository-authored configuration",
+      "size_bytes": 153
     },
     {
       "path": "config/wif/variables.tf",
