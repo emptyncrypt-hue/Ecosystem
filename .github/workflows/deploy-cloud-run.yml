@@ -51,6 +51,18 @@ jobs:
             echo "Required GCP Actions variables are missing." >&2
             exit 1
           }
+          [[ "$PROJECT_ID" == "driven-crawler-502217f6" ]] || {
+            echo "GCP_PROJECT_ID does not match the telemetry-verified project." >&2
+            exit 1
+          }
+          [[ "$ARTIFACT_REGISTRY_REPOSITORY" == "dunesub-artifact-repo" ]] || {
+            echo "Artifact Registry repository does not match the verified repository." >&2
+            exit 1
+          }
+          [[ "$IMAGE_URI" == "europe-west1-docker.pkg.dev/driven-crawler-502217f6/dunesub-artifact-repo/plammih@sha256:"* ]] || {
+            echo "Image must be the telemetry-verified plammih image in europe-west1/dunesub-artifact-repo." >&2
+            exit 1
+          }
           [[ "$SERVICE_NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || {
             echo "Invalid Cloud Run service name." >&2
             exit 1
