@@ -102,7 +102,7 @@ jobs:
       - name: Reconcile canonical Terraform variable file
         run: |
           python - <<'PY'
-          import json
+          import hashlib, json
           from pathlib import Path
 
           canonical = {
@@ -142,6 +142,26 @@ jobs:
               deploy_lines[quiet_index] = '            --no-allow-unauthenticated --quiet'
           deploy_path.write_text("\n".join(deploy_lines) + "\n")
           print(f"Reconciled {deploy_path}")
+          tracked = {"config/wif/terraform.tfvars.example.json", ".github/workflows/deploy-cloud-run.yml"}
+          inventory_path = Path("inventory/repository.json")
+          source_manifest_path = Path("docs/source_manifest.json")
+          inventory = json.loads(inventory_path.read_text())
+          source_manifest = json.loads(source_manifest_path.read_text())
+          for item in inventory["artifacts"]:
+              if item["path"] in tracked:
+                  item["sha256"] = hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest()
+          for item in source_manifest["source_files"]:
+              if item["path"] in tracked:
+                  data = Path(item["path"]).read_bytes()
+                  item["sha256"] = hashlib.sha256(data).hexdigest()
+                  item["size_bytes"] = len(data)
+          if any(not any(item["path"] == path for item in inventory["artifacts"]) for path in tracked):
+              raise SystemExit("Inventory is missing a remediated artifact")
+          if any(not any(item["path"] == path for item in source_manifest["source_files"]) for path in tracked):
+              raise SystemExit("Source manifest is missing a remediated artifact")
+          inventory_path.write_text(json.dumps(inventory, indent=2) + "\\n")
+          source_manifest_path.write_text(json.dumps(source_manifest, indent=2) + "\\n")
+          print("Reconciled inventory and source-manifest digests")
           PY
       - name: Open a corrective pull request when changes are required
         env:
@@ -149,7 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml; then
+          if git diff --quiet -- config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml inventory/repository.json docs/source_manifest.json; then
             echo "No remediation required; canonical identity file is already synchronized."
             exit 0
           fi
@@ -157,11 +177,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml
+          git add config/wif/terraform.tfvars.example.json .github/workflows/deploy-cloud-run.yml inventory/repository.json docs/source_manifest.json
           git commit -m "fix(identity): reconcile telemetry-backed GCP project and registry"
           git push --set-upstream origin "$branch"
           gh pr create \
             --base main \
             --head "$branch" \
             --title "Remediate Ecosystem cloud identity drift" \
-            --body "Reconciles Terraform variables and deployment guardrails to the saved telemetry identity: project `driven-crawler-502217f6`, Artifact Registry `europe-west1/dunesub-artifact-repo`, image `plammih`. No cloud resources are provisioned by this change."
+            --body "Reconciles Terraform variables, deployment guardrails, and integrity manifests to the saved telemetry identity: project `driven-crawler-502217f6`, Artifact Registry `europe-west1/dunesub-artifact-repo`, image `plammih`. No cloud resources are provisioned by this change."
