@@ -1,0 +1,101 @@
+name: Deploy Ecosystem service to Cloud Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      service_name:
+        description: Existing or new Cloud Run service name
+        required: true
+        type: string
+      image_uri:
+        description: Immutable Artifact Registry image URI ending in @sha256:<64 hex characters>
+        required: true
+        type: string
+      region:
+        description: Cloud Run region
+        required: true
+        default: europe-west1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecosystem-cloud-run-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: \${{ vars.GCP_PROJECT_ID }}
+      WIF_PROVIDER: \${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOYER_SERVICE_ACCOUNT: \${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      RUNTIME_SERVICE_ACCOUNT: \${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      SERVICE_NAME: \${{ inputs.service_name }}
+      IMAGE_URI: \${{ inputs.image_uri }}
+      REGION: \${{ inputs.region }}
+    steps:
+      - name: Validate deployment inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$PROJECT_ID" && -n "$WIF_PROVIDER" && -n "$DEPLOYER_SERVICE_ACCOUNT" && -n "$RUNTIME_SERVICE_ACCOUNT" ]] || {
+            echo "Required GCP Actions variables are missing." >&2
+            exit 1
+          }
+          [[ "$SERVICE_NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || {
+            echo "Invalid Cloud Run service name." >&2
+            exit 1
+          }
+          [[ "$REGION" =~ ^[a-z]+-[a-z]+[0-9]+$ ]] || {
+            echo "Invalid Google Cloud region." >&2
+            exit 1
+          }
+          [[ "$IMAGE_URI" =~ ^[a-z0-9-]+-docker\.pkg\.dev/\${PROJECT_ID}/[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$ ]] || {
+            echo "Image must be an immutable Artifact Registry digest in the configured project." >&2
+            exit 1
+          }
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || {
+            echo "Production deployment is restricted to main." >&2
+            exit 1
+          }
+
+      - name: Authenticate to Google Cloud using GitHub OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: \${{ env.WIF_PROVIDER }}
+          service_account: \${{ env.DEPLOYER_SERVICE_ACCOUNT }}
+          project_id: \${{ env.PROJECT_ID }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy immutable image to Cloud Run
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud run deploy "$SERVICE_NAME" \
+            --image "$IMAGE_URI" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --service-account "$RUNTIME_SERVICE_ACCOUNT" \
+            --no-allow-unauthenticated \
+            --quiet
+
+      - name: Report deployed revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud run services describe "$SERVICE_NAME" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --format='value(status.latestReadyRevisionName)'
