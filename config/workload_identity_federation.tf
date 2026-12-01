@@ -39,13 +39,13 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 
   attribute_mapping = {
     "google.subject"             = "assertion.sub"
-    "attribute.repository"       = "assertion.repository"
-    "attribute.repository_owner" = "assertion.repository_owner"
+    "attribute.repository_id"       = "assertion.repository_id"
+    "attribute.repository_owner_id" = "assertion.repository_owner_id"
     "attribute.ref"              = "assertion.ref"
     "attribute.event_name"       = "assertion.event_name"
   }
 
-  attribute_condition = "assertion.repository == '${var.github_repository}' && assertion.repository_owner == 'emptyncrypt-hue' && assertion.ref == 'refs/heads/${var.github_branch}' && assertion.event_name == 'workflow_dispatch'"
+  attribute_condition = "assertion.repository_id == '${var.github_repository_id}' && assertion.repository_owner_id == '${var.github_repository_owner_id}' && assertion.ref == 'refs/heads/${var.github_branch}' && assertion.event_name == 'workflow_dispatch'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
@@ -71,7 +71,7 @@ resource "google_service_account" "runtime" {
 resource "google_service_account_iam_member" "github_workload_identity_user" {
   service_account_id = google_service_account.deployer.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.github_repository_id}"
 }
 
 resource "google_project_iam_member" "deployer_run_developer" {
