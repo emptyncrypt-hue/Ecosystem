@@ -96,3 +96,6 @@ Run `terraform -chdir=config fmt -check -recursive`,
 `terraform -chdir=config validate` before planning. Review a plan with the real
 project ID before any apply. The workflow does not claim that a live deployment
 has occurred.
+
+
+The trust condition uses immutable GitHub repository ID `1295627114` and owner ID `300857544`, not repository or owner names. This prevents a deleted-and-recreated repository name from inheriting the deployment trust. The pool admission condition additionally restricts the `main` ref and `workflow_dispatch` event.
