@@ -122,3 +122,7 @@ jobs:
         run: terraform -chdir=config init -backend=false -input=false
       - name: Validate the CMEK organization policy
         run: terraform -chdir=config validate -no-color
+      - name: Initialize and validate keyless GitHub federation module
+        run: |
+          terraform -chdir=config/wif init -backend=false -input=false
+          terraform -chdir=config/wif validate -no-color
