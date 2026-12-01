@@ -50,6 +50,18 @@ jobs:
       - name: Generate the blueprint document
         run: python scripts/generate_blueprint.py --output "$RUNNER_TEMP/Ecosystem-Blueprint.docx"
 
+  inventory-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify canonical inventory and fail-closed gate policy
+        run: npm run validate:inventory
+      - name: Run integrity, tamper, schema, and repository tests
+        run: npm test
+
   solidity:
     runs-on: ubuntu-latest
     steps:
@@ -110,3 +122,7 @@ jobs:
         run: terraform -chdir=config init -backend=false -input=false
       - name: Validate the CMEK organization policy
         run: terraform -chdir=config validate -no-color
+      - name: Initialize and validate keyless GitHub federation module
+        run: |
+          terraform -chdir=config/wif init -backend=false -input=false
+          terraform -chdir=config/wif validate -no-color

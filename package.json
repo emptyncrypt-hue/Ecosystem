@@ -13,6 +13,8 @@
   },
   "scripts": {
     "validate:payload": "node src/validate-payload.mjs",
+    "validate:inventory": "node src/verify-inventory.mjs",
+    "verify:identity": "node src/verify-inventory.mjs",
     "security:scan": "node src/security-scan.mjs --policy dune-sub-baseline",
     "sync": "node src/dune-sync.mjs",
     "seo:install": "npm ci --prefix services/seo-agent",
@@ -32,7 +34,7 @@
     "seo:injector:status": "node --use-env-proxy scripts/seo-injector.mjs status",
     "seo:injector:deploy": "node --use-env-proxy scripts/seo-injector.mjs deploy",
     "test": "node scripts/run-tests.mjs",
-    "check": "npm run test && npm run validate:payload && npm run security:scan",
+    "check": "npm run test && npm run validate:payload && npm run validate:inventory && npm run security:scan",
     "seo:auth:smoke": "node scripts/test-seo-auth-runtime.mjs"
   }
 }

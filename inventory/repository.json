@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256",
+  "sourceManifest": "docs/source_manifest.json",
+  "artifacts": [
+    {
+      "path": ".github/workflows/deploy-cloud-run.yml",
+      "sha256": "97efabefa9476e8b75249b799add1222c6ad280e29624128532fc3d177fccbb1"
+    },
+    {
+      "path": ".github/workflows/identity-reconciliation.yml",
+      "sha256": "55ad9e0af320914126e00daf9301b73eceb52ea248bf774522aeb2571045bd2e"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b"
+    },
+    {
+      "path": "config/README.md",
+      "sha256": "3f761270817c1715ef9a9cc76b5b57bfa32312c426fe7f50fbd7c3119f0cbdfc"
+    },
+    {
+      "path": "config/require_cmek_drives.tf",
+      "sha256": "5f4f5e80622843f4bb3328865f26ff9796f0893a205a6262b823e3493fc74cb0"
+    },
+    {
+      "path": "config/variables.tf",
+      "sha256": "d5ea30d02e6e27f83acfc3e55d055e6d7d6d489cd9bbe9b4436e02f520da9ec8"
+    },
+    {
+      "path": "config/versions.tf",
+      "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966"
+    },
+    {
+      "path": "config/wif/main.tf",
+      "sha256": "d0c3150ecd768326eaa88681a0501b5735d06fa2fbf09be306060de1a3f71d92"
+    },
+    {
+      "path": "config/wif/outputs.tf",
+      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d"
+    },
+    {
+      "path": "config/wif/README.md",
+      "sha256": "bd2bbd0069af379bb70048aad0157df2d484ab869be79b2187426ac923366e7a"
+    },
+    {
+      "path": "config/wif/terraform.tfvars.example.json",
+      "sha256": "b776310325bee3ec7151ebe58b077bcdb15faf44b7bd8232861d4e9b2baf41db"
+    },
+    {
+      "path": "config/wif/variables.tf",
+      "sha256": "e136bfd62949e14ee7b23c2409ca18a1d72d7855bcc157247b90eff1503f8014"
+    },
+    {
+      "path": "config/wif/versions.tf",
+      "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966"
+    },
+    {
+      "path": "contracts/node_acl_smart_contract.sol",
+      "sha256": "d4b99c831c66e42237aeeaedf61d1c03ef495b5d2c1fe81ef2706151cbe2aba2"
+    },
+    {
+      "path": "examples/config/gacc.gitignore",
+      "sha256": "c88ad28eb1c2127020f9ac0863438625708d6f17da7d8d134612b21995ebad18"
+    },
+    {
+      "path": "examples/deployment/cloudbuild.yml",
+      "sha256": "9b27199e4193ffff38ec267b026561c2f29fdea4b4d376d1319fd531b95d20a9"
+    },
+    {
+      "path": "examples/exo-sync-validation.yml.example",
+      "sha256": "cb3d6f32fe72b5c3ec6e11bfc331fa2c0023991fbef479241f684f01a259380e"
+    },
+    {
+      "path": "inventory/acceptance-gates.json",
+      "sha256": "93d45ad7a0819859248f54660fc183500d3b6d7c5edc061b454e77a4121b1b33"
+    },
+    {
+      "path": "package.json",
+      "sha256": "651eabda49f27a22e3e875d6124db0e6e38946092e13ae792055b815aaebf209"
+    },
+    {
+      "path": "README.md",
+      "sha256": "edb3dc8615ace01f417e30a8bd44c535ff888d3bae6db5a8b5ca881703de09a4"
+    },
+    {
+      "path": "scripts/generate_blueprint.py",
+      "sha256": "93599def87c227fed606587c47c6181f406fb92f994c3089182893d320129d58"
+    },
+    {
+      "path": "src/verify-inventory.mjs",
+      "sha256": "ffc0be6360b2814cd36c0319bec4764a3089bdeed3d8f38b186985afdba78467"
+    },
+    {
+      "path": "test/repository-inventory.test.mjs",
+      "sha256": "25e579e2fe520ac2db4e60eb445b9b559a485e87846d1f2b9df8bb96e018ce2d"
+    }
+  ]
+}

@@ -37,6 +37,7 @@ Plan with your actual organization and project IDs:
 terraform -chdir=config plan \
   -var='organization_id=123456789' \
   -var='project_id=your-admin-project'
+  -var='artifact_registry_repository=ecosystem-images'
 ```
 
 If a policy for this constraint already exists, import it into the Terraform
@@ -54,3 +55,8 @@ terraform -chdir=config import \
 The active repository workflow runs Terraform initialization and validation. It
 does not apply the organization policy. Provider structure is documented in the
 [Google provider resource reference](https://registry.terraform.io/providers/hashicorp/google/6.49.2/docs/resources/org_policy_policy).
+
+
+## Keyless deployment identity
+
+The GitHub Actions → Google Cloud Workload Identity Federation deployment module is maintained separately in [`config/wif`](wif/README.md). It can be planned and applied without the organization ID required by this CMEK policy module.
