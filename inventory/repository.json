@@ -5,7 +5,11 @@
   "artifacts": [
     {
       "path": ".github/workflows/deploy-cloud-run.yml",
-      "sha256": "c499d0d809584bb152b13adef92ae7bece83d8663458f71fdd77065b496af9a9"
+      "sha256": "97efabefa9476e8b75249b799add1222c6ad280e29624128532fc3d177fccbb1"
+    },
+    {
+      "path": ".github/workflows/identity-reconciliation.yml",
+      "sha256": "71d3192a151c94906c35826bd181895d22a0592a33ca69fe655b0256589ca846"
     },
     {
       "path": ".github/workflows/verify.yml",
@@ -38,6 +42,10 @@
     {
       "path": "config/wif/README.md",
       "sha256": "bd2bbd0069af379bb70048aad0157df2d484ab869be79b2187426ac923366e7a"
+    },
+    {
+      "path": "config/wif/terraform.tfvars.example.json",
+      "sha256": "1e388d44f7ce267157148eb71722dbb0fe929db1ee533549209d0b66c37bc209"
     },
     {
       "path": "config/wif/variables.tf",
