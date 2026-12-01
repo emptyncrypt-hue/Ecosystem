@@ -76,6 +76,14 @@ resource "google_service_account_iam_member" "github_workload_identity_user" {
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.github_repository_id}"
 }
 
+resource "google_artifact_registry_repository_iam_member" "deployer_image_reader" {
+  project    = var.project_id
+  location   = var.artifact_registry_location
+  repository = var.artifact_registry_repository
+  role       = "roles/artifactregistry.reader"
+  member     = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 resource "google_project_iam_custom_role" "cloud_run_service_policy" {
   project     = var.project_id
   role_id     = "ecosystemCloudRunServicePolicy"
