@@ -424,8 +424,8 @@
       "modifications": [
         "Added or refactored as part of the standalone keyless deployment module."
       ],
-      "sha256": "f6d290d43f0348dc7d5d31e3ca416d83fbf1236e7527919cf27e01639a0a0a9f",
-      "size_bytes": 3353
+      "sha256": "bd2bbd0069af379bb70048aad0157df2d484ab869be79b2187426ac923366e7a",
+      "size_bytes": 3472
     }
   ]
 }
