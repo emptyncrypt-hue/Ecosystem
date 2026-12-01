@@ -350,19 +350,6 @@
       ]
     },
     {
-      "path": ".github/workflows/verify.yml",
-      "source_title": "Derived standalone Google Cloud deployment integration",
-      "section": "Keyless GitHub Actions to Google Cloud deployment",
-      "caveats": [
-        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
-      ],
-      "modifications": [
-        "Added or refactored as part of the standalone keyless deployment module."
-      ],
-      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b",
-      "size_bytes": 4375
-    },
-    {
       "path": "config/wif/main.tf",
       "source_title": "Derived standalone Google Cloud deployment integration",
       "section": "Keyless GitHub Actions to Google Cloud deployment",
@@ -426,6 +413,84 @@
       ],
       "sha256": "bd2bbd0069af379bb70048aad0157df2d484ab869be79b2187426ac923366e7a",
       "size_bytes": 3472
+    },
+    {
+      "path": "inventory/acceptance-gates.json",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 1127,
+      "sha256": "93d45ad7a0819859248f54660fc183500d3b6d7c5edc061b454e77a4121b1b33",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
+    },
+    {
+      "path": "src/verify-inventory.mjs",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 5831,
+      "sha256": "ffc0be6360b2814cd36c0319bec4764a3089bdeed3d8f38b186985afdba78467",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
+    },
+    {
+      "path": "test/repository-inventory.test.mjs",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 6852,
+      "sha256": "25e579e2fe520ac2db4e60eb445b9b559a485e87846d1f2b9df8bb96e018ce2d",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
+    },
+    {
+      "path": "package.json",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 2101,
+      "sha256": "651eabda49f27a22e3e875d6124db0e6e38946092e13ae792055b815aaebf209",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 4375,
+      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
+    },
+    {
+      "path": "README.md",
+      "source_title": "Derived Ecosystem integrity and CI enforcement source",
+      "section": "Repository integrity and acceptance enforcement",
+      "caveats": [
+        "This file is part of the maintained repository verification/release process."
+      ],
+      "size_bytes": 5520,
+      "sha256": "edb3dc8615ace01f417e30a8bd44c535ff888d3bae6db5a8b5ca881703de09a4",
+      "modifications": [
+        "Included in the canonical repository inventory for tamper detection."
+      ]
     }
   ]
 }
