@@ -64,8 +64,28 @@
       "sha256": "cb3d6f32fe72b5c3ec6e11bfc331fa2c0023991fbef479241f684f01a259380e"
     },
     {
+      "path": "inventory/acceptance-gates.json",
+      "sha256": "93d45ad7a0819859248f54660fc183500d3b6d7c5edc061b454e77a4121b1b33"
+    },
+    {
+      "path": "package.json",
+      "sha256": "651eabda49f27a22e3e875d6124db0e6e38946092e13ae792055b815aaebf209"
+    },
+    {
+      "path": "README.md",
+      "sha256": "edb3dc8615ace01f417e30a8bd44c535ff888d3bae6db5a8b5ca881703de09a4"
+    },
+    {
       "path": "scripts/generate_blueprint.py",
       "sha256": "93599def87c227fed606587c47c6181f406fb92f994c3089182893d320129d58"
+    },
+    {
+      "path": "src/verify-inventory.mjs",
+      "sha256": "ffc0be6360b2814cd36c0319bec4764a3089bdeed3d8f38b186985afdba78467"
+    },
+    {
+      "path": "test/repository-inventory.test.mjs",
+      "sha256": "25e579e2fe520ac2db4e60eb445b9b559a485e87846d1f2b9df8bb96e018ce2d"
     }
   ]
 }
