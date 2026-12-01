@@ -4,8 +4,32 @@
   "sourceManifest": "docs/source_manifest.json",
   "artifacts": [
     {
+      "path": ".github/workflows/deploy-cloud-run.yml",
+      "sha256": "f1f91ad4339606a402a9683c11833dae67c9a975f2646a02e6e42605b20a9c8d"
+    },
+    {
+      "path": "config/outputs.tf",
+      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d"
+    },
+    {
+      "path": "config/README.md",
+      "sha256": "d5497f82399e565b5021528737e9452d2f1afc3143e55a49989244fcc33cce23"
+    },
+    {
       "path": "config/require_cmek_drives.tf",
       "sha256": "5f4f5e80622843f4bb3328865f26ff9796f0893a205a6262b823e3493fc74cb0"
+    },
+    {
+      "path": "config/variables.tf",
+      "sha256": "bc73bcb165f38832f7d52a5e76bcf6c568070de16d0de8c034f97aae15340056"
+    },
+    {
+      "path": "config/versions.tf",
+      "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966"
+    },
+    {
+      "path": "config/workload_identity_federation.tf",
+      "sha256": "a1d4c0aad421b8ec666383c09c7f711c306936e3ca46ef7a1bfe4aa90fb9824c"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
