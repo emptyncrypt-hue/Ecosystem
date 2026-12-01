@@ -5,27 +5,27 @@
   "artifacts": [
     {
       "path": "config/require_cmek_drives.tf",
-      "sha256": "02d672f2ed019229065c174583715725f19d1bb00843fac9e9134c286225b05e"
+      "sha256": "5f4f5e80622843f4bb3328865f26ff9796f0893a205a6262b823e3493fc74cb0"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
-      "sha256": "7c983bf95239346a0344b0d9f3b5d5e654fb15791b09aac0515b4b62ab4847b4"
+      "sha256": "d4b99c831c66e42237aeeaedf61d1c03ef495b5d2c1fe81ef2706151cbe2aba2"
     },
     {
       "path": "examples/config/gacc.gitignore",
-      "sha256": "a8e386c87f65192c9b417d6dec8d32f7fc917165de90e899d6ecb9467a59ef3c"
+      "sha256": "c88ad28eb1c2127020f9ac0863438625708d6f17da7d8d134612b21995ebad18"
     },
     {
       "path": "examples/deployment/cloudbuild.yml",
-      "sha256": "fb00dfb8e484674ed98d302b98b0e580838a228955df58c79e998786d77dcfb2"
+      "sha256": "9b27199e4193ffff38ec267b026561c2f29fdea4b4d376d1319fd531b95d20a9"
     },
     {
       "path": "examples/exo-sync-validation.yml.example",
-      "sha256": "82c40b26e7d65971709464f0a5e7ba1272f53ec2ff158f8ada8fb9ff71e03bb3"
+      "sha256": "cb3d6f32fe72b5c3ec6e11bfc331fa2c0023991fbef479241f684f01a259380e"
     },
     {
       "path": "scripts/generate_blueprint.py",
-      "sha256": "fff283696510ce39ef3783f244dda02c4bf30e49e99ea3399d06bc3408dca572"
+      "sha256": "93599def87c227fed606587c47c6181f406fb92f994c3089182893d320129d58"
     }
   ]
 }
