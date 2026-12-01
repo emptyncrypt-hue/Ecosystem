@@ -5,7 +5,7 @@
   "artifacts": [
     {
       "path": ".github/workflows/deploy-cloud-run.yml",
-      "sha256": "f1f91ad4339606a402a9683c11833dae67c9a975f2646a02e6e42605b20a9c8d"
+      "sha256": "5b3e569982654787680276fb40a348bd3d97b405f1bbee697c4c5d71e1f0b509"
     },
     {
       "path": "config/outputs.tf",
@@ -29,7 +29,7 @@
     },
     {
       "path": "config/workload_identity_federation.tf",
-      "sha256": "a1d4c0aad421b8ec666383c09c7f711c306936e3ca46ef7a1bfe4aa90fb9824c"
+      "sha256": "ceade7b457bbc934967b1bf4cfb09a774ece24703b5ab7b8a1fc444024b3a0b2"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
