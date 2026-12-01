@@ -23,7 +23,6 @@ jobs:
       EXPECTED_PROJECT_ID: driven-crawler-502217f6
       EXPECTED_ARTIFACT_LOCATION: europe-west1
       EXPECTED_ARTIFACT_REPOSITORY: dunesub-artifact-repo
-      EXPECTED_IMAGE_NAME: plammih
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,7 +38,6 @@ jobs:
               "project_id": os.environ["EXPECTED_PROJECT_ID"],
               "artifact_registry_location": os.environ["EXPECTED_ARTIFACT_LOCATION"],
               "artifact_registry_repository": os.environ["EXPECTED_ARTIFACT_REPOSITORY"],
-              "image_name": os.environ["EXPECTED_IMAGE_NAME"],
           }
           config = json.loads(Path("config/wif/terraform.tfvars.example.json").read_text())
           if config != expected:
@@ -76,7 +74,6 @@ jobs:
             "project_id": "driven-crawler-502217f6",
             "artifact_registry_location": "europe-west1",
             "artifact_registry_repository": "dunesub-artifact-repo",
-            "image_name": "plammih",
             "scope": "repository configuration only; no cloud API or runtime deployment was performed"
           }
           JSON
@@ -109,7 +106,6 @@ jobs:
               "project_id": "driven-crawler-502217f6",
               "artifact_registry_location": "europe-west1",
               "artifact_registry_repository": "dunesub-artifact-repo",
-              "image_name": "plammih",
           }
           path = Path("config/wif/terraform.tfvars.example.json")
           path.write_text(json.dumps(canonical, indent=2) + "\n")
