@@ -18,7 +18,8 @@ export async function verifyInventory(root = process.cwd()) {
     if (!item || typeof item.path !== 'string' || item.path.startsWith('/') || item.path.split(/[\\/]/).includes('..') || !/^[a-f0-9]{64}$/.test(item.sha256) || seen.has(item.path)) fail('Invalid or duplicate inventory artifact entry.');
     seen.add(item.path);
     const bytes = await readFile(path.join(root, item.path));
-    if (sha256(bytes) !== item.sha256) fail('SHA-256 integrity mismatch: ' + item.path);
+    const actualDigest = sha256(bytes);
+    if (actualDigest !== item.sha256) fail('SHA-256 integrity mismatch: ' + item.path + ' (expected ' + item.sha256 + ', actual ' + actualDigest + ')');
   }
   return { ok: true, artifactsVerified: seen.size, gatesDefined: gates.gates.length };
 }
