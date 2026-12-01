@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256",
+  "sourceManifest": "docs/source_manifest.json",
+  "artifacts": [
+    {"path":"config/require_cmek_drives.tf","sha256":"5f4f5e80622843f4bb3328865f26ff9796f0893a205a6262b823e3493fc74cb0"},
+    {"path":"contracts/node_acl_smart_contract.sol","sha256":"d4b99c831c66e42237aeeaedf61d1c03ef495b5d2c1fe81ef2706151cbe2aba2"},
+    {"path":"examples/config/gacc.gitignore","sha256":"c88ad28eb1c2127020f9ac0863438625708d6f17da7d8d134612b21995ebad18"},
+    {"path":"examples/deployment/cloudbuild.yml","sha256":"9b27199e4193ffff38ec267b026561c2f29fdea4b4d376d1319fd531b95d20a9"},
+    {"path":"examples/exo-sync-validation.yml.example","sha256":"cb3d6f32fe72b5c3ec6e11bfc331fa2c0023991fbef479241f684f01a259380e"},
+    {"path":"scripts/generate_blueprint.py","sha256":"93599def87c227fed606587c47c6181f406fb92f994c3089182893d320129d58"}
+  ]
+}
