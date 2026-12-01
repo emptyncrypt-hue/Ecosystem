@@ -36,7 +36,7 @@ test('inventory rejects path traversal and duplicate entries', async () => {
     }));
     await writeFile(path.join(root, 'inventory/acceptance-gates.json'), JSON.stringify({
       schemaVersion: 1, signatureAlgorithm: 'Ed25519',
-      gates: ['a','b','c','d','e'].map(id => ({ id, required: true, acceptance: 'evidence' }))
+      gates: ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'].map(id => ({ id, required: true, acceptance: 'evidence' }))
     }));
     await assert.rejects(() => verifyInventory(root), /Invalid or duplicate/);
   } finally { await rm(root, { recursive: true, force: true }); }
