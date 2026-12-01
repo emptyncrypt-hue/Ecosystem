@@ -86,3 +86,20 @@ variable "github_repository_owner_id" {
     error_message = "github_repository_owner_id must be numeric."
   }
 }
+
+
+variable "artifact_registry_location" {
+  description = "Location of the Artifact Registry repository containing immutable Cloud Run images."
+  type        = string
+  default     = "europe-west1"
+}
+
+variable "artifact_registry_repository" {
+  description = "Existing Artifact Registry repository name from which the deployer may pull images."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,62}[a-z0-9]$", var.artifact_registry_repository))
+    error_message = "artifact_registry_repository must be a valid Artifact Registry repository ID."
+  }
+}
