@@ -209,7 +209,7 @@
     },
     {
       "path": ".github/workflows/identity-reconciliation.yml",
-      "sha256": "71d3192a151c94906c35826bd181895d22a0592a33ca69fe655b0256589ca846",
+      "sha256": "ec95756b1dcd03fd724b86f1b8ae5453cfd9cb7b63f7174badd2792b26e91c59",
       "origin": "repository-authored configuration"
     },
     {
@@ -325,7 +325,7 @@
     },
     {
       "path": "config/wif/terraform.tfvars.example.json",
-      "sha256": "1e388d44f7ce267157148eb71722dbb0fe929db1ee533549209d0b66c37bc209",
+      "sha256": "b776310325bee3ec7151ebe58b077bcdb15faf44b7bd8232861d4e9b2baf41db",
       "origin": "repository-authored configuration"
     },
     {
