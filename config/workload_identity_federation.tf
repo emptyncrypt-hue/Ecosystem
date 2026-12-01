@@ -43,9 +43,11 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository_owner_id" = "assertion.repository_owner_id"
     "attribute.ref"              = "assertion.ref"
     "attribute.event_name"       = "assertion.event_name"
+    "attribute.environment"      = "assertion.environment"
+    "attribute.workflow_ref"     = "assertion.workflow_ref"
   }
 
-  attribute_condition = "assertion.repository_id == '${var.github_repository_id}' && assertion.repository_owner_id == '${var.github_repository_owner_id}' && assertion.ref == 'refs/heads/${var.github_branch}' && assertion.event_name == 'workflow_dispatch'"
+  attribute_condition = "assertion.repository_id == '${var.github_repository_id}' && assertion.repository_owner_id == '${var.github_repository_owner_id}' && assertion.ref == 'refs/heads/${var.github_branch}' && assertion.event_name == 'workflow_dispatch' && assertion.environment == 'production' && assertion.workflow_ref == 'emptyncrypt-hue/Ecosystem/.github/workflows/deploy-cloud-run.yml@refs/heads/main'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
