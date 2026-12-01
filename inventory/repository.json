@@ -5,7 +5,7 @@
   "artifacts": [
     {
       "path": ".github/workflows/deploy-cloud-run.yml",
-      "sha256": "5b3e569982654787680276fb40a348bd3d97b405f1bbee697c4c5d71e1f0b509"
+      "sha256": "a7f3521bda85fac12f7879ad0ee033edfaecb4b4f777407c5bff82870f6d1c86"
     },
     {
       "path": "config/outputs.tf",
@@ -13,7 +13,7 @@
     },
     {
       "path": "config/README.md",
-      "sha256": "e0c95f82e5eb6a287b9474d50b9a4978f1e583cd4780f16c2c985e1af0f9464f"
+      "sha256": "896216eb9b83f781075b517c2e5a89506dbd8005325fcc0473f18f5b49db6820"
     },
     {
       "path": "config/require_cmek_drives.tf",
