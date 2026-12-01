@@ -304,8 +304,8 @@
       "caveats": [
         "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 5860,
-      "sha256": "896216eb9b83f781075b517c2e5a89506dbd8005325fcc0473f18f5b49db6820",
+      "size_bytes": 3024,
+      "sha256": "3f761270817c1715ef9a9cc76b5b57bfa32312c426fe7f50fbd7c3119f0cbdfc",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
@@ -317,34 +317,8 @@
       "caveats": [
         "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
       ],
-      "size_bytes": 3433,
-      "sha256": "d53b74b61a1669052ae45f4fc29836c2172c152a140adcaa5b9d3b3b9d926a92",
-      "modifications": [
-        "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
-      ]
-    },
-    {
-      "path": "config/workload_identity_federation.tf",
-      "section": "Derived Google Cloud deployment integration",
-      "source_title": "Derived Ecosystem deployment integration",
-      "caveats": [
-        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
-      ],
-      "size_bytes": 4841,
-      "sha256": "e5e8ecd04bc225dc523cdbc1e7f03a3074c02cdb7bd4fca51598cc8ebc96e736",
-      "modifications": [
-        "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
-      ]
-    },
-    {
-      "path": "config/outputs.tf",
-      "section": "Derived Google Cloud deployment integration",
-      "source_title": "Derived Ecosystem deployment integration",
-      "caveats": [
-        "Repository implementation only; does not prove that Google Cloud resources are provisioned or a service is deployed."
-      ],
-      "size_bytes": 729,
-      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d",
+      "size_bytes": 655,
+      "sha256": "d5ea30d02e6e27f83acfc3e55d055e6d7d6d489cd9bbe9b4436e02f520da9ec8",
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
@@ -374,6 +348,84 @@
       "modifications": [
         "Added as part of the keyless GitHub Actions to Google Cloud deployment increment."
       ]
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b",
+      "size_bytes": 4375
+    },
+    {
+      "path": "config/wif/main.tf",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "d0c3150ecd768326eaa88681a0501b5735d06fa2fbf09be306060de1a3f71d92",
+      "size_bytes": 4823
+    },
+    {
+      "path": "config/wif/variables.tf",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "e136bfd62949e14ee7b23c2409ca18a1d72d7855bcc157247b90eff1503f8014",
+      "size_bytes": 2398
+    },
+    {
+      "path": "config/wif/versions.tf",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966",
+      "size_bytes": 214
+    },
+    {
+      "path": "config/wif/outputs.tf",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d",
+      "size_bytes": 729
+    },
+    {
+      "path": "config/wif/README.md",
+      "source_title": "Derived standalone Google Cloud deployment integration",
+      "section": "Keyless GitHub Actions to Google Cloud deployment",
+      "caveats": [
+        "Repository source only; not evidence of live Google Cloud provisioning or deployment."
+      ],
+      "modifications": [
+        "Added or refactored as part of the standalone keyless deployment module."
+      ],
+      "sha256": "f6d290d43f0348dc7d5d31e3ca416d83fbf1236e7527919cf27e01639a0a0a9f",
+      "size_bytes": 3353
     }
   ]
 }
