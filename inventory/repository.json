@@ -13,7 +13,7 @@
     },
     {
       "path": "config/README.md",
-      "sha256": "d5497f82399e565b5021528737e9452d2f1afc3143e55a49989244fcc33cce23"
+      "sha256": "5ae4c86a7d65cae77502009c9a9922e29694f5f031a177843aa1fb1ae7e15491"
     },
     {
       "path": "config/require_cmek_drives.tf",
@@ -21,7 +21,7 @@
     },
     {
       "path": "config/variables.tf",
-      "sha256": "bc73bcb165f38832f7d52a5e76bcf6c568070de16d0de8c034f97aae15340056"
+      "sha256": "b1a24fd0c762acfb60e222bb38b92c619da30a8a2d611bc360bff943e8df1384"
     },
     {
       "path": "config/versions.tf",
@@ -29,7 +29,7 @@
     },
     {
       "path": "config/workload_identity_federation.tf",
-      "sha256": "ceade7b457bbc934967b1bf4cfb09a774ece24703b5ab7b8a1fc444024b3a0b2"
+      "sha256": "ae08673fde9f18ac3422171a92911e5dbdf62fd383e3061424ed97ec901fbe8e"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
