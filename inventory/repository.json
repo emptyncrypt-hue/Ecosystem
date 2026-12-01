@@ -29,7 +29,7 @@
     },
     {
       "path": "config/workload_identity_federation.tf",
-      "sha256": "45cd60cd1aa5ab7facf68c2cadc08c97b2bd03dbac33234181d566d2b971e186"
+      "sha256": "99bc484d60d1247292552427b231a18116bdb98ab06916398c73fde82ebfd29d"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
