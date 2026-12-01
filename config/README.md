@@ -57,49 +57,6 @@ does not apply the organization policy. Provider structure is documented in the
 [Google provider resource reference](https://registry.terraform.io/providers/hashicorp/google/6.49.2/docs/resources/org_policy_policy).
 
 
-## GitHub Actions → Google Cloud Workload Identity Federation
+## Keyless deployment identity
 
-The optional `workload_identity_federation.tf` resources establish keyless federation
-for the exact GitHub repository and protected branch configured by
-`github_repository` and `github_branch`. The provider also requires the
-`workflow_dispatch` event. It creates a dedicated deployment identity and a
-separate Cloud Run runtime identity. No service-account key is generated.
-
-The deployment identity receives `roles/run.developer` on the project, a small custom role containing only `run.services.getIamPolicy` and `run.services.setIamPolicy`, and `roles/iam.serviceAccountUser` only on the dedicated runtime identity. It does
-not receive project Owner, Editor, Service Account Token Creator, or Artifact
-Registry Writer. Artifact Registry Reader is granted only on the configured image
-repository (`artifact_registry_repository` and `artifact_registry_location`).
-Supply an immutable Artifact Registry image digest to the
-manual deployment workflow; the image must already exist and be readable by the
-Cloud Run service agent.
-
-Before applying Terraform, ensure the administration identity can enable APIs,
-create workload identity pools/providers and service accounts, and grant the
-listed IAM roles. Review the plan and project scope. Terraform enables the
-IAM, STS, Cloud Run and Artifact Registry APIs; it does not deploy a Cloud Run
-service or publish an image.
-
-After Terraform apply, configure these GitHub **Actions variables** from the
-Terraform outputs / selected project:
-
-- `GCP_PROJECT_ID`: the exact project ID used by Terraform.
-- `GCP_WIF_PROVIDER`: output `github_workload_identity_provider`.
-- `GCP_DEPLOYER_SERVICE_ACCOUNT`: output `github_deployer_service_account`.
-- `GCP_RUNTIME_SERVICE_ACCOUNT`: output `cloud_run_runtime_service_account`.
-
-Protect the `production` GitHub Environment with required reviewers and restrict
-the `main` branch. The workflow refuses dispatches from any other ref, requires
-an Artifact Registry image pinned by SHA-256 digest, and deploys Cloud Run with
-unauthenticated access disabled. It is manual-only; it does not run on pull
-requests or ordinary pushes.
-
-Run `terraform -chdir=config fmt -check -recursive`,
-`terraform -chdir=config init -backend=false`, and
-`terraform -chdir=config validate` before planning. Review a plan with the real
-project ID before any apply. The workflow does not claim that a live deployment
-has occurred.
-
-
-The trust condition uses immutable GitHub repository ID `1295627114` and owner ID `300857544`, not repository or owner names. This prevents a deleted-and-recreated repository name from inheriting the deployment trust. The pool admission condition additionally restricts the `main` ref and `workflow_dispatch` event.
-
-The provider admission condition is additionally bound to the `production` GitHub Environment and the exact `.github/workflows/deploy-cloud-run.yml` workflow on `main`. Configure required reviewers and deployment branch restrictions on that environment in GitHub Settings; the workflow file alone cannot enforce reviewer approval.
+The GitHub Actions → Google Cloud Workload Identity Federation deployment module is maintained separately in [`config/wif`](wif/README.md). It can be planned and applied without the organization ID required by this CMEK policy module.
