@@ -66,7 +66,9 @@ separate Cloud Run runtime identity. No service-account key is generated.
 
 The deployment identity receives `roles/run.developer` on the project, a small custom role containing only `run.services.getIamPolicy` and `run.services.setIamPolicy`, and `roles/iam.serviceAccountUser` only on the dedicated runtime identity. It does
 not receive project Owner, Editor, Service Account Token Creator, or Artifact
-Registry Writer. Supply an immutable Artifact Registry image digest to the
+Registry Writer. Artifact Registry Reader is granted only on the configured image
+repository (`artifact_registry_repository` and `artifact_registry_location`).
+Supply an immutable Artifact Registry image digest to the
 manual deployment workflow; the image must already exist and be readable by the
 Cloud Run service agent.
 
