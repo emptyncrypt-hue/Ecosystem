@@ -65,7 +65,6 @@ variable "runtime_service_account_id" {
   default     = "ecosystem-runtime"
 }
 
-
 variable "github_repository_id" {
   description = "Immutable GitHub repository ID used to prevent repository-name reuse attacks."
   type        = string
