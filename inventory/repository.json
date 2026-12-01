@@ -8,12 +8,12 @@
       "sha256": "a7f3521bda85fac12f7879ad0ee033edfaecb4b4f777407c5bff82870f6d1c86"
     },
     {
-      "path": "config/outputs.tf",
-      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d"
+      "path": ".github/workflows/verify.yml",
+      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b"
     },
     {
       "path": "config/README.md",
-      "sha256": "896216eb9b83f781075b517c2e5a89506dbd8005325fcc0473f18f5b49db6820"
+      "sha256": "3f761270817c1715ef9a9cc76b5b57bfa32312c426fe7f50fbd7c3119f0cbdfc"
     },
     {
       "path": "config/require_cmek_drives.tf",
@@ -21,15 +21,31 @@
     },
     {
       "path": "config/variables.tf",
-      "sha256": "d53b74b61a1669052ae45f4fc29836c2172c152a140adcaa5b9d3b3b9d926a92"
+      "sha256": "d5ea30d02e6e27f83acfc3e55d055e6d7d6d489cd9bbe9b4436e02f520da9ec8"
     },
     {
       "path": "config/versions.tf",
       "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966"
     },
     {
-      "path": "config/workload_identity_federation.tf",
-      "sha256": "e5e8ecd04bc225dc523cdbc1e7f03a3074c02cdb7bd4fca51598cc8ebc96e736"
+      "path": "config/wif/main.tf",
+      "sha256": "d0c3150ecd768326eaa88681a0501b5735d06fa2fbf09be306060de1a3f71d92"
+    },
+    {
+      "path": "config/wif/outputs.tf",
+      "sha256": "d7ac964ac63bf9dc00048bef19ff78ff9b8bdf239bbb0aa3a3bf5ea70205730d"
+    },
+    {
+      "path": "config/wif/README.md",
+      "sha256": "f6d290d43f0348dc7d5d31e3ca416d83fbf1236e7527919cf27e01639a0a0a9f"
+    },
+    {
+      "path": "config/wif/variables.tf",
+      "sha256": "e136bfd62949e14ee7b23c2409ca18a1d72d7855bcc157247b90eff1503f8014"
+    },
+    {
+      "path": "config/wif/versions.tf",
+      "sha256": "b2294d0b17d4120588b2f4697032699e8cf41c155a40bb02e14d3fdbf457d966"
     },
     {
       "path": "contracts/node_acl_smart_contract.sol",
