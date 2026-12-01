@@ -1,0 +1,6 @@
+{
+  "project_id": "driven-crawler-502217f6",
+  "artifact_registry_location": "europe-west1",
+  "artifact_registry_repository": "dunesub-artifact-repo",
+  "image_name": "plammih"
+}
