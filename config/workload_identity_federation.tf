@@ -1,0 +1,87 @@
+# Keyless GitHub Actions federation. This module creates identities and IAM only.
+locals {
+  required_apis = toset([
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
+    "run.googleapis.com",
+    "artifactregistry.googleapis.com",
+  ])
+}
+
+data "google_project" "current" {
+  project_id = var.project_id
+}
+
+resource "google_project_service" "required" {
+  for_each           = local.required_apis
+  project            = var.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
+resource "google_iam_workload_identity_pool" "github" {
+  project                   = var.project_id
+  workload_identity_pool_id = var.workload_identity_pool_id
+  display_name              = "GitHub Actions"
+  description               = "Keyless deployment identity for \${var.github_repository}."
+  disabled                  = false
+  depends_on                = [google_project_service.required]
+}
+
+resource "google_iam_workload_identity_pool_provider" "github" {
+  project                            = var.project_id
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = var.workload_identity_provider_id
+  display_name                       = "GitHub Actions OIDC"
+  description                        = "Restricted to \${var.github_repository} on refs/heads/\${var.github_branch} using workflow_dispatch."
+  disabled                           = false
+
+  attribute_mapping = {
+    "google.subject"             = "assertion.sub"
+    "attribute.repository"       = "assertion.repository"
+    "attribute.repository_owner" = "assertion.repository_owner"
+    "attribute.ref"              = "assertion.ref"
+    "attribute.event_name"       = "assertion.event_name"
+  }
+
+  attribute_condition = "assertion.repository == '\${var.github_repository}' && assertion.repository_owner == 'emptyncrypt-hue' && assertion.ref == 'refs/heads/\${var.github_branch}' && assertion.event_name == 'workflow_dispatch'"
+
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_service_account" "deployer" {
+  project      = var.project_id
+  account_id   = var.deployer_service_account_id
+  display_name = "Ecosystem GitHub Actions deployer"
+  description  = "Keyless deploy identity for the protected GitHub Actions workflow."
+}
+
+resource "google_service_account" "runtime" {
+  project      = var.project_id
+  account_id   = var.runtime_service_account_id
+  display_name = "Ecosystem Cloud Run runtime"
+  description  = "Non-human runtime identity for Ecosystem Cloud Run services."
+}
+
+resource "google_service_account_iam_member" "github_workload_identity_user" {
+  service_account_id = google_service_account.deployer.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/\${google_iam_workload_identity_pool.github.name}/attribute.repository/\${var.github_repository}"
+}
+
+resource "google_project_iam_member" "deployer_run_developer" {
+  project = var.project_id
+  role    = "roles/run.developer"
+  member  = "serviceAccount:\${google_service_account.deployer.email}"
+}
+
+resource "google_service_account_iam_member" "deployer_runtime_user" {
+  service_account_id = google_service_account.runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:\${google_service_account.deployer.email}"
+}
