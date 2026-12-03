@@ -109,7 +109,7 @@
     },
     {
       "path": "test/gate04-acceptance.test.mjs",
-      "sha256": "1ad9f50eb5400bca9baddf99a1b4d093c2f0fedb890ed335ad7086c9729245f6"
+      "sha256": "74f81178a0f70d09ed8e96b309b34f44b42fe7102c3ba2c47f10e1dfe640d3b5"
     },
     {
       "path": "test/lockjaw-recovery.test.mjs",
