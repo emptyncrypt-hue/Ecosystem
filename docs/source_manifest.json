@@ -379,6 +379,13 @@
       "section": "GACC Gate-04 LOCKJAW recovery verification"
     },
     {
+      "path": "docs/gate04-canonical-acceptance.md",
+      "sha256": "7c3c3785418d5d8845e758a7dad52ade4f98187a6a362e4cf108af21bc89dcb5",
+      "size_bytes": 3794,
+      "origin": "repository-authored Gate-04 canonical acceptance increment",
+      "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
+    },
+    {
       "path": "examples/config/gacc.gitignore",
       "section": "1. Immediate Next Step: Create a .gitignore",
       "caveats": [
@@ -486,6 +493,13 @@
       ]
     },
     {
+      "path": "src/gate04-acceptance.mjs",
+      "sha256": "c8b40b9bfe0bc49655944ab5e92d25724df0a9728135c3affcae610161aab8cb",
+      "size_bytes": 4408,
+      "origin": "repository-authored Gate-04 canonical acceptance increment",
+      "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
+    },
+    {
       "path": "src/lockjaw-recovery.mjs",
       "sha256": "6c6a1b3380acbe9e7d40112ccbc7a9ac62201992a83e86241ef9330fe3ee63f4",
       "size_bytes": 5361,
@@ -504,6 +518,13 @@
       "modifications": [
         "Included in the canonical repository inventory for tamper detection."
       ]
+    },
+    {
+      "path": "test/gate04-acceptance.test.mjs",
+      "sha256": "1ad9f50eb5400bca9baddf99a1b4d093c2f0fedb890ed335ad7086c9729245f6",
+      "size_bytes": 3111,
+      "origin": "repository-authored Gate-04 canonical acceptance increment",
+      "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
     },
     {
       "path": "test/lockjaw-recovery.test.mjs",
