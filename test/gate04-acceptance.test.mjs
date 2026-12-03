@@ -92,7 +92,7 @@ const signedBytes = (role, keyId, subject) => Buffer.from(
 );
 
 async function validProof(root) {
-  const manifest = await readFile(new URL('../inventory/repository.json', new URL('file://' + process.cwd() + '/test/')));
+  const manifest = await readFile(new URL('../inventory/repository.json', import.meta.url));
   const roles = ['recovery', 'trustedLeader', 'independentObserver'];
   const pairs = Object.fromEntries(roles.map(role => [role, generateKeyPairSync('ed25519')]));
   const trustedKeys = Object.fromEntries(roles.map(role => [role, {
