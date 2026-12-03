@@ -3,19 +3,53 @@
 ## Public routes
 
 - `/about`: Axiom observability overview; explain ingestion, query-backed telemetry and operational dashboards.
-- `/services`: live telemetry dashboards. Render only measurements returned by the telemetry API; show an explicit unavailable/configuration state when no Axiom source is configured.
+- `/services`: live telemetry dashboards. Render only measurements returned by the telemetry API; show explicit unavailable/configuration and stale-data states.
 - `/gallery`: dashboard graphs only. Graph definitions are configuration-driven; do not include stock gallery or portfolio content.
-- `/donate`: PayPal donation and webhook integration information. Clearly label Sandbox until live activation is explicitly approved.
+- `/donate`: PayPal donation and webhook integration information. Clearly label Sandbox until live activation is separately approved.
 
-## Axiom telemetry
+## Axiom API contract
 
-Use Axiom's dataset ingest endpoint:
+Use the Axiom account's configured API domain. The default public API domain is `https://api.axiom.co`; set `AXIOM_DOMAIN` without a trailing slash. If the account uses a regional/custom edge domain, configure that exact domain rather than guessing.
 
-`POST https://<AXIOM_EDGE_DOMAIN>/v1/ingest/<AXIOM_DATASET>`
+| Signal / operation | Method and path | Required headers / body |
+|---|---|---|
+| Dataset ingest (JSON) | `POST {AXIOM_DOMAIN}/v1/ingest/{DATASET_NAME}` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/json` |
+| Dataset ingest (NDJSON) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/x-ndjson` |
+| Dataset ingest (CSV) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: text/csv` |
+| Dataset query (APL) | `POST {AXIOM_DOMAIN}/v1/datasets/{DATASET_NAME}/query` | `Authorization: Bearer {AXIOM_QUERY_TOKEN}`; `Content-Type: application/json`; JSON body containing `{"apl":"..."}` |
+| OTLP traces (header dataset) | `POST {AXIOM_DOMAIN}/v1/traces` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {TRACES_DATASET}`; protobuf or JSON content type |
+| OTLP logs (header dataset) | `POST {AXIOM_DOMAIN}/v1/logs` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {LOGS_DATASET}`; protobuf or JSON content type |
+| OTLP metrics (header dataset) | `POST {AXIOM_DOMAIN}/v1/metrics` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Metrics-Dataset: {METRICS_DATASET}` |
+| OTLP traces/logs/metrics (URL dataset) | `POST {AXIOM_DOMAIN}/v1/ingest/{DATASET_NAME}/traces`, `/logs`, or `/metrics` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; signal-appropriate OTLP protobuf or JSON content type |
 
-Send JSON events with a server-side API token in the Authorization Bearer header. Never expose the token to browser code. Use an ingest-only API token scoped to the intended dataset. The edge domain must match the Axiom account's configured deployment region; do not assume a region from the user's location.
+For standard JSON event ingestion, optionally use `X-Axiom-Event-Labels` when labels are required by the dataset/query design. Use the exact header syntax supported by the selected Axiom API version; do not place secrets in labels.
 
-Recommended normalized event envelope:
+### Credential separation
+
+- `AXIOM_INGEST_TOKEN`: server-side write-only/ingest-scoped credential for event and OTLP ingestion.
+- `AXIOM_QUERY_TOKEN`: separate server-side query credential with only the dataset/query permissions needed by the dashboard API.
+- Never send either token to the browser. The browser calls a DuneSub backend endpoint; the backend performs Axiom requests.
+- Keep PayPal credentials completely separate from Axiom credentials.
+- Do not log authorization headers, tokens, raw payment data, raw webhook bodies, or unnecessary personal data.
+
+### Suggested Worker configuration
+
+Non-secret variables:
+- `AXIOM_DOMAIN=https://api.axiom.co` (replace only with the account's verified regional/custom domain when applicable)
+- `AXIOM_EVENTS_DATASET`
+- `AXIOM_TRACES_DATASET`
+- `AXIOM_LOGS_DATASET`
+- `AXIOM_METRICS_DATASET`
+
+Worker secrets:
+- `AXIOM_INGEST_TOKEN`
+- `AXIOM_QUERY_TOKEN`
+
+Do not invent dataset names. Require explicit configuration validation at startup and fail closed for missing tokens or dataset identifiers.
+
+### Event envelope and dashboard behavior
+
+Recommended normalized JSON event:
 
 ```json
 {
@@ -30,11 +64,11 @@ Recommended normalized event envelope:
 }
 ```
 
-Exclude credentials, authorization headers, payment data, raw webhook bodies, and unnecessary personal data. Dashboards must show source timestamps and freshness. A graph with no data must show an empty state, never synthetic values.
+Dashboard query requests use the APL endpoint above. Query windows, dataset names and APL must be server-controlled or validated against an allowlist; do not accept arbitrary user-provided APL to execute with a privileged token. Render only actual returned measurements. Graphs must show source timestamps, freshness, query errors and empty states; never synthesize live values.
 
 ## PayPal Sandbox
 
-Webhook receiver must use the PayPal Sandbox API host and Sandbox app credentials until verification and end-to-end tests pass. Use the PayPal `POST /v1/notifications/verify-webhook-signature` endpoint with the registered webhook ID and the original event body plus the transmission headers. Reject invalid signatures before any event processing.
+Webhook receiver must use the PayPal Sandbox API host and Sandbox app credentials until verification and end-to-end tests pass. Use the PayPal `POST /v1/notifications/verify-webhook-signature` endpoint with the registered webhook ID, original event body and transmission headers. Reject invalid signatures before event processing.
 
 Persist accepted event IDs under a unique constraint before downstream processing so redeliveries are idempotent. Keep a durable event/outbox record for retries; do not rely on an eventually consistent KV read-then-write as an idempotency lock. Return a 2xx response only after the verified event has been durably accepted. Process the outbox asynchronously and send only sanitized operational metadata to Axiom.
 
@@ -47,30 +81,28 @@ Minimum event tests:
 - oversized/malformed payload rejected;
 - no secrets or payment instrument data appear in logs.
 
-## Required deployment configuration
+## PayPal deployment configuration
 
-Set secrets in Cloudflare Worker secret storage, never in Git:
-- `AXIOM_API_TOKEN`
+Worker secrets:
 - `PAYPAL_CLIENT_ID`
 - `PAYPAL_CLIENT_SECRET`
 - `PAYPAL_WEBHOOK_ID`
 
-Set non-secret Worker variables after confirming the Axiom account's edge deployment:
-- `AXIOM_EDGE_DOMAIN`
-- `AXIOM_DATASET`
+Non-secret variable:
 - `PAYPAL_ENV=sandbox`
 
 A durable D1 database binding and migration are required for webhook idempotency/outbox processing. Do not enable the PayPal webhook route in production until the binding, migration, Sandbox verification tests, and operational retry path are verified.
 
 ## Go-live gates
 
-1. Axiom dataset and ingest-only token configured; test event visible in Axiom.
-2. Live dashboard query returns real events with correct timestamps and empty-state behavior.
-3. PayPal Sandbox webhook registered; valid signature verified server-side.
-4. Duplicate event test proves one durable event and one side effect.
-5. Outbox retry, error handling, and secret-redaction tests pass.
-6. Public route HTML, titles, descriptions, canonical tags, sitemap and robots behavior verified.
-7. Production activation separately approved; switch PayPal environment only after all gates pass.
+1. Axiom domain is verified against the account; ingest-only token and dataset configured; test event visible in Axiom.
+2. Query token is separate and least-privileged; a backend APL query returns real events with correct timestamps.
+3. Dashboard routes show real values, query freshness and explicit empty/error states; no Axiom token is exposed to client bundles or network responses.
+4. PayPal Sandbox webhook registered; valid signature verified server-side.
+5. Duplicate event test proves one durable event and one side effect.
+6. Outbox retry, error handling, and secret-redaction tests pass.
+7. Public route HTML, titles, descriptions, canonical tags, sitemap and robots behavior verified.
+8. Production activation separately approved; switch PayPal environment only after all gates pass.
 
 ## References
 
