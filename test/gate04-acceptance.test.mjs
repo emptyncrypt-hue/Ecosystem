@@ -88,7 +88,7 @@ const subjectBytes = subject => Buffer.from(JSON.stringify(Object.fromEntries(
   ['schema','gateId','incidentId','deviceId','buildDigest','nonce','manifestDigest','lockjawState','restorationStatus','issuedAt','expiresAt','transition'].map(key => [key, subject[key]])
 )));
 const signedBytes = (role, keyId, subject) => Buffer.from(
-  'GACC-LOCKJAW-RECOVERY-V1\\nrole:' + role + '\\nkey:' + keyId + '\\nsubject:' + subjectBytes(subject).toString('utf8')
+  'GACC-LOCKJAW-RECOVERY-V1\nrole:' + role + '\nkey:' + keyId + '\nsubject:' + subjectBytes(subject).toString('utf8')
 );
 
 async function validProof(root) {
