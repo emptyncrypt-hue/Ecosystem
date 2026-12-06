@@ -4,7 +4,7 @@
 
 - `/about`: Axiom observability overview; explain ingestion, query-backed telemetry and operational dashboards.
 - `/services`: live telemetry dashboards. Render only measurements returned by the telemetry API; show explicit unavailable/configuration and stale-data states.
-- `/gallery`: dashboard graphs only. Graph definitions are configuration-driven; do not include stock gallery or portfolio content.
+- `/gallery`: dashboard graphs only. Render only graphs backed by returned telemetry measurements; do not include stock gallery or portfolio content.
 - `/donate`: PayPal donation and webhook integration information. Clearly label Sandbox until live activation is separately approved.
 
 ## Axiom API contract
@@ -29,6 +29,7 @@ For standard JSON event ingestion, optionally use `X-Axiom-Event-Labels` when la
 - `AXIOM_INGEST_TOKEN`: server-side write-only/ingest-scoped credential for event and OTLP ingestion.
 - `AXIOM_QUERY_TOKEN`: separate server-side query credential with only the dataset/query permissions needed by the dashboard API.
 - Never send either token to the browser. The browser calls a DuneSub backend endpoint; the backend performs Axiom requests.
+- `TELEMETRY_INGEST_TOKEN`: separate Worker secret used to authenticate stream producers to `POST /api/telemetry/ingest`; it is not an Axiom token.
 - Keep PayPal credentials completely separate from Axiom credentials.
 - Do not log authorization headers, tokens, raw payment data, raw webhook bodies, or unnecessary personal data.
 
@@ -40,10 +41,14 @@ Non-secret variables:
 - `AXIOM_TRACES_DATASET`
 - `AXIOM_LOGS_DATASET`
 - `AXIOM_METRICS_DATASET`
+- `TELEMETRY_ENVIRONMENT` (optional: `development`, `staging`, `sandbox`, or `production`)
 
 Worker secrets:
 - `AXIOM_INGEST_TOKEN`
 - `AXIOM_QUERY_TOKEN`
+- `TELEMETRY_INGEST_TOKEN`
+
+The deployed injector exposes `POST /api/telemetry/ingest` for authenticated JSON batches (maximum 100 allowlisted events per request) and `GET /api/telemetry/events?limit=100` for a sanitized dashboard projection. The query endpoint executes a fixed APL template over a 24-hour query window and returns source timestamps, freshness, and explicit empty/unavailable states. The public endpoint never returns credentials or arbitrary APL results. Configure these values through the Cloudflare Worker secret/variable store; do not commit them.
 
 Do not invent dataset names. Require explicit configuration validation at startup and fail closed for missing tokens or dataset identifiers.
 
@@ -56,8 +61,8 @@ Recommended normalized JSON event:
   "_time": "ISO-8601 timestamp",
   "service": "dunesub",
   "environment": "sandbox",
-  "source": "cloudflare-worker|seo-agent|protocolhub",
-  "event": "request|latency|error|health",
+  "source": "cloudflare-worker|seo-agent|protocolhub|dune-sub-core",
+  "event": "request|latency|error|health|deployment|security",
   "route": "/services",
   "status": 200,
   "duration_ms": 12
