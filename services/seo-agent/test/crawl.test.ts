@@ -216,29 +216,35 @@ describe('runCrawl sitemap aliases', () => {
           async start(controller) {
             try {
               const html = await response.text();
-              const head = html.match(/<head\\b[^>]*>([\\s\\S]*?)<\\/head>/i)?.[1] ?? '';
-              const attr = (tag: string, name: string) => {
-                const match = tag.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*(?:"([^"]*)"|\\\\'([^\\\\']*)\\\\'|([^\\\\s>]+))', 'i'));
-                return match?.[1] ?? match?.[2] ?? match?.[3] ?? null;
+              const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+              const getAttr = (tag: string, name: string) => {
+                const match = [...tag.matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+                  .find(([_, key]) => key.toLowerCase() === name.toLowerCase());
+                return match?.[2] ?? match?.[3] ?? match?.[4] ?? null;
               };
               for (const { selector, handler } of handlers) {
                 if (selector === 'head > title') {
-                  const match = head.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
+                  const match = head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
                   if (match) handler.text?.({ text: match[1].replace(/&amp;/g, '&') });
-                } else if (selector === 'script[type="application/ld+json"]') {
-                  for (const match of head.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) handler.text?.({ text: match[1] });
-                } else {
-                  const tags = head.match(/<(?:meta|link)\\b[^>]*>/gi) ?? [];
-                  for (const tag of tags) {
-                    const matches = selector === 'link[rel="canonical"]'
-                      ? tag.toLowerCase().startsWith('<link') && attr(tag, 'rel')?.toLowerCase() === 'canonical'
-                      : selector === 'meta[name="description"]' || selector === 'meta[name="robots"]'
-                        ? tag.toLowerCase().startsWith('<meta') && attr(tag, 'name')?.toLowerCase() === selector.slice(11, -2).replaceAll('"', '')
-                        : selector.startsWith('meta[property=')
-                          ? tag.toLowerCase().startsWith('<meta') && attr(tag, 'property')?.toLowerCase() === selector.slice(15, -2).replaceAll('"', '')
-                          : false;
-                    if (matches) handler.element?.({ getAttribute: (name: string) => attr(tag, name) });
+                  continue;
+                }
+                if (selector === 'script[type="application/ld+json"]') {
+                  for (const tag of head.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? []) {
+                    if (getAttr(tag.slice(0, tag.indexOf('>') + 1), 'type')?.toLowerCase() !== 'application/ld+json') continue;
+                    handler.text?.({ text: tag.replace(/^<script\b[^>]*>/i, '').replace(/<\/script>$/i, '') });
                   }
+                  continue;
+                }
+                for (const tag of head.match(/<(?:meta|link)\b[^>]*>/gi) ?? []) {
+                  const isMeta = tag.toLowerCase().startsWith('<meta');
+                  const isLink = tag.toLowerCase().startsWith('<link');
+                  const matches =
+                    selector === 'link[rel="canonical"]' ? isLink && getAttr(tag, 'rel')?.toLowerCase() === 'canonical' :
+                    selector === 'meta[name="description"]' ? isMeta && getAttr(tag, 'name')?.toLowerCase() === 'description' :
+                    selector === 'meta[name="robots"]' ? isMeta && getAttr(tag, 'name')?.toLowerCase() === 'robots' :
+                    selector === 'meta[property="og:image"]' ? isMeta && getAttr(tag, 'property')?.toLowerCase() === 'og:image' :
+                    selector === 'meta[property="og:type"]' ? isMeta && getAttr(tag, 'property')?.toLowerCase() === 'og:type' : false;
+                  if (matches) handler.element?.({ getAttribute: (name: string) => getAttr(tag, name) });
                 }
               }
               controller.enqueue(new TextEncoder().encode(html));
