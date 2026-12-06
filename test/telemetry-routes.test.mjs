@@ -121,6 +121,9 @@ test('edge handler routes public pages and telemetry without contacting Squaresp
  const homeHtml=await homepage.text();
  assert.equal(homepage.status,200);
  assert.ok(homeHtml.includes('Live ecosystem telemetry'));
- assert.ok(homeHtml.includes("new EventSource('/api/telemetry/stream')"));
+ assert.ok(homeHtml.includes('src="/__dunesub/telemetry-broadcast.js"'));
+ const asset=await handleRequest(new Request('https://www.dunesub.de/__dunesub/telemetry-broadcast.js'),{},deps);
+ assert.equal(asset.status,200);assert.match(asset.headers.get('content-type'),/javascript/);
+ assert.ok((await asset.text()).includes("new EventSource('/api/telemetry/stream')"));
  assert.equal(originCalls,0);
 });
