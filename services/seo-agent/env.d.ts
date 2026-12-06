@@ -15,6 +15,8 @@ interface Env {
   INTERNAL_LLMS_BRIDGE_TOKEN?: string;
   /** Enrolled PIV public-key fingerprint; enrollment binding, not remote attestation. */
   INTERNAL_LLMS_BRIDGE_KEY_ID?: string;
+  /** Direct service binding to the public-site SEO injector; ensures audits inspect edge-delivered HTML. */
+  SEO_INJECTOR?: Fetcher;
   /** Comma-separated HTTPS origins whose sitemap locations map to SITE_URL. */
   SITEMAP_ORIGIN_ALIASES?: string;
   /** Explicit, verified local paths equivalent to the canonical homepage. */
