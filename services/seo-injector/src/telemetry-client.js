@@ -1,4 +1,4 @@
-(() => {
+export const TELEMETRY_CLIENT_JS = `(() => {
   const state = document.getElementById('stream-state');
   const freshness = document.getElementById('freshness');
   if (!state) return;
@@ -76,3 +76,4 @@
   stream.onerror = () => setState('Reconnecting / unavailable',
     'The live stream is not connected. Check Axiom dataset and query-token configuration; no sample values are shown.');
 })();
+`;
