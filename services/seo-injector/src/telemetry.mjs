@@ -53,7 +53,7 @@ async function query(c,limit,fetcher){
   const now=new Date(),startTime=new Date(now.getTime()-24*60*60*1000).toISOString();
   const r=await fetcher(c.domain+'/v1/query/_apl?format=tabular',{method:'POST',signal:ctl.signal,headers:{authorization:'Bearer '+c.token,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({apl:apl,startTime:startTime,endTime:now.toISOString()})});
   if(!r.ok)return null;const data=await r.json();
-  return rowsOf(data).map(x=>({_time:typeof x._time==='string'?x._time:null,source:typeof x.source==='string'?x.source:null,event:typeof x.event==='string'?x.event:null,route:typeof x.route==='string'?x.route:null,status:Number.isInteger(x.status)?x.status:(typeof x.status==='string'&&/^\\d{3}$/.test(x.status)?Number(x.status):null),duration_ms:typeof x.duration_ms==='number'&&Number.isFinite(x.duration_ms)?x.duration_ms:null})).filter(x=>x._time&&Number.isFinite(Date.parse(x._time)));
+  return rowsOf(data).map(x=>({_time:typeof x._time==='string'?x._time:null,source:typeof x.source==='string'?x.source:null,event:typeof x.event==='string'?x.event:null,route:typeof x.route==='string'?x.route:null,status:Number.isInteger(x.status)?x.status:(typeof x.status==='string'&&/^\d{3}$/.test(x.status)?Number(x.status):null),duration_ms:typeof x.duration_ms==='number'&&Number.isFinite(x.duration_ms)?x.duration_ms:null})).filter(x=>x._time&&Number.isFinite(Date.parse(x._time)));
  }catch{return null;}finally{clearTimeout(timer);}
 }
 export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
