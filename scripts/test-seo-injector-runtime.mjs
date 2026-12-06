@@ -187,7 +187,7 @@ try {
     assert.ok(body.includes('<meta name="description" content="DuneSub Ecosystem: observable automation, Axiom-backed stream telemetry, and controlled integrations.">'));
     assert.ok(body.includes(`<link rel="canonical" href="${CANONICAL_HOME}">`));
     assert.ok(body.includes(`content="https://www.dunesub.de${testImagePath}"`));
-    assert.ok(body.includes('Operational signals.'));
+    assert.ok(body.includes('Operational pulse'));
     assert.ok(!body.includes('Original body'));
     assert.equal(response.headers.get('etag'), null);
     for (const name of ['vary', 'content-security-policy', 'set-cookie']) assert.equal(response.headers.get(name), headers[name]);
@@ -241,6 +241,7 @@ try {
     const body = await response.text();
     assert.equal(response.status, 200, path);
     assert.ok(body.includes(expected), `${path}: expected route content`);
+    if (path === '/gallery') assert.ok(body.includes('data-field="duration_ms"'), 'gallery graph must use checked-in graph configuration');
     assert.ok(body.includes(`<link rel="canonical" href="https://www.dunesub.de${path}">`), path);
     assert.ok(body.includes('DuneSub Ecosystem'), path);
   }
