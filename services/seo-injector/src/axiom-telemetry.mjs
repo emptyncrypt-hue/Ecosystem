@@ -47,15 +47,17 @@ async function readJsonBounded(response) {
   const reader = response.body.getReader();
   const chunks = [];
   let size = 0;
+  let complete = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) { complete = true; break; }
       size += value.byteLength;
       if (size > MAX_RESPONSE_BYTES) throw new Error('response too large');
       chunks.push(value);
     }
   } finally {
+    if (!complete) await reader.cancel().catch(() => {});
     try { reader.releaseLock(); } catch { /* response stream already closed */ }
   }
   return JSON.parse(new TextDecoder().decode(BufferlessConcat(chunks, size)));
