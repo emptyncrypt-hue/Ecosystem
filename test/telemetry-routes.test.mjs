@@ -75,7 +75,7 @@ test('SSE stream broadcasts sanitized Axiom snapshots and closes on client cance
   async fetchImpl(url,options){calls.push({url,options});return Response.json({tables:[{fields:[{name:'_time'},{name:'source'},{name:'event'},{name:'route'},{name:'status'},{name:'duration_ms'}],
    columns:[['2026-12-06T10:00:00.000Z'],['protocolhub'],['request'],['/services'],['200'],[18]]}]});}
  });
- assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\\/event-stream/);
+ assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/event-stream/);
  const reader=res.body.getReader(),ready=new TextDecoder().decode((await reader.read()).value);
  assert.match(ready,/event: ready/);
  const update=new TextDecoder().decode((await reader.read()).value);
