@@ -65,7 +65,7 @@
     },
     {
       "path": "docs/gate04-canonical-acceptance.md",
-      "sha256": "cca8e385316b75120b65608c50a011412562f15cbf9b58ce800a2bc8141d9556"
+      "sha256": "cfcbb92d7324247781034e315ea560eae0bff43837fdd640e8b1c71470f07116"
     },
     {
       "path": "examples/config/gacc.gitignore",
@@ -97,7 +97,7 @@
     },
     {
       "path": "src/gate04-acceptance.mjs",
-      "sha256": "22becec3f22ba90c116812a8bc216a8b794476b678b8c4ac586e30a360df28aa"
+      "sha256": "e48da9d0daae1be5f3ccd382bb551daeefa7219ac7090ec9c5636d01753ca6fc"
     },
     {
       "path": "src/lockjaw-recovery.mjs",
@@ -105,11 +105,11 @@
     },
     {
       "path": "src/verify-inventory.mjs",
-      "sha256": "37395c4efff7ea61f6ff2c67336047a2b687e9cd20af7b3f5d141098b7adcd84"
+      "sha256": "de5adad8f9995fbd85f9324040393a9fa01b08d153ecc1dcb5f8907889fb4f73"
     },
     {
       "path": "test/gate04-acceptance.test.mjs",
-      "sha256": "43fd280026f5e775de561a644d51ce7e1e42fac99b16d2b9fcadae46afba87c7"
+      "sha256": "3b4a8a8fda5f55a574d0446f7bdd1e50b74a4aec1a3ba9aedeef91c1da1588d0"
     },
     {
       "path": "test/lockjaw-recovery.test.mjs",
@@ -117,7 +117,7 @@
     },
     {
       "path": "test/repository-inventory.test.mjs",
-      "sha256": "b0671e7d386e58b43a497d42800605b4941e2999d6690bb4bd674394e4ad9830"
+      "sha256": "88eecc92a39a67fed988e46f62afa5353a69a8b4eb77ec092c55b641f315d2fe"
     }
   ]
 }
