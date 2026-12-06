@@ -65,7 +65,7 @@
     },
     {
       "path": "docs/gate04-canonical-acceptance.md",
-      "sha256": "09e6ec8dca7f57d9e5fef9ba47f918607de5d2feaa6cefbcb40f7a2643ff1ba7"
+      "sha256": "cca8e385316b75120b65608c50a011412562f15cbf9b58ce800a2bc8141d9556"
     },
     {
       "path": "examples/config/gacc.gitignore",
@@ -81,7 +81,7 @@
     },
     {
       "path": "inventory/acceptance-gates.json",
-      "sha256": "fe70d997f8216c508e6416d9013bd68981d2459ad8a7d331ccb44109ecf7925b"
+      "sha256": "0c85b6a883d07da55bce8914e42e41e0cf9a270f8ac7e6db41ff42d85722a9b9"
     },
     {
       "path": "package.json",
@@ -97,7 +97,7 @@
     },
     {
       "path": "src/gate04-acceptance.mjs",
-      "sha256": "c3f4c4ddae108b8bd27fb1ee31397a8b384f8e5311862250c48709cf09ad3505"
+      "sha256": "22becec3f22ba90c116812a8bc216a8b794476b678b8c4ac586e30a360df28aa"
     },
     {
       "path": "src/lockjaw-recovery.mjs",
@@ -105,11 +105,11 @@
     },
     {
       "path": "src/verify-inventory.mjs",
-      "sha256": "824f084d85f3bfb8ff8b7c88b778456651fb4587a696c88371d494fb7bed1cf3"
+      "sha256": "37395c4efff7ea61f6ff2c67336047a2b687e9cd20af7b3f5d141098b7adcd84"
     },
     {
       "path": "test/gate04-acceptance.test.mjs",
-      "sha256": "e178c8a3e7f51feaa44daa031325079e5ea94e6edcbdbda459a45fd4b1b5ae8e"
+      "sha256": "43fd280026f5e775de561a644d51ce7e1e42fac99b16d2b9fcadae46afba87c7"
     },
     {
       "path": "test/lockjaw-recovery.test.mjs",
@@ -117,7 +117,7 @@
     },
     {
       "path": "test/repository-inventory.test.mjs",
-      "sha256": "99cf6a8e9acc4d7ffedbd6ead31b42ed4c46f99185fb6ad19109e8c2d170fa2a"
+      "sha256": "51d72dd39016cce0f47a60974354a2b0c995d074d9cc76edb55331dae1e08c2d"
     }
   ]
 }
