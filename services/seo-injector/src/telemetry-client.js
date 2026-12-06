@@ -59,14 +59,15 @@ export const TELEMETRY_CLIENT_JS = `(() => {
     }
     const chart = document.getElementById('duration-chart');
     if (chart) {
-      const values = records.filter(row => Number.isFinite(row.duration_ms)).slice().reverse();
+      const field = chart.dataset.field;
+      const values = records.filter(row => Number.isFinite(row[field])).slice().reverse();
       const line = document.getElementById('duration-line');
       const empty = document.getElementById('graph-empty');
       if (values.length) {
-        const max = Math.max(1, ...values.map(row => row.duration_ms));
+        const max = Math.max(1, ...values.map(row => row[field]));
         line.setAttribute('points', values.map((row, index) => {
           const x = 30 + (660 * (index / Math.max(1, values.length - 1)));
-          const y = 180 - (150 * row.duration_ms / max);
+          const y = 180 - (150 * row[field] / max);
           return x.toFixed(1) + ',' + y.toFixed(1);
         }).join(' '));
         chart.hidden = false; empty.hidden = true;
