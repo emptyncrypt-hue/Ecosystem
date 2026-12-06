@@ -540,8 +540,8 @@
       "caveats": [
         "This file is part of the maintained repository verification/release process."
       ],
-      "size_bytes": 10901,
-      "sha256": "88eecc92a39a67fed988e46f62afa5353a69a8b4eb77ec092c55b641f315d2fe",
+      "size_bytes": 11178,
+      "sha256": "2ffb477b1c74dea6b7539ded41ae42abe474df89f99870d4a6e57630b328eb8f",
       "modifications": [
         "Included in the canonical repository inventory for tamper detection."
       ]
