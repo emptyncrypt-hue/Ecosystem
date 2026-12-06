@@ -66,7 +66,7 @@ async function fixture() {
 }
 
 const observationBytes = observation => Buffer.from(
-  'GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(
+  'GACC-GATE-04-STATE-OBSERVATION-V1\n' + JSON.stringify(Object.fromEntries(
     ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
   ))
 );
