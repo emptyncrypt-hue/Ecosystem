@@ -6,6 +6,9 @@
  * SEO_OVERRIDES must bind the same KV namespace as the agent's OVERRIDES.
  */
 
+import { handleTelemetryRequest } from './telemetry.mjs';
+import { renderPublicRoute } from './public-routes.mjs';
+
 import {
   CANONICAL_HOME, PLATFORM_CSS, PLATFORM_CSS_PATH, SOCIAL_IMAGE,
   SOCIAL_IMAGE_KEY, SOCIAL_IMAGE_PATH, renderPlatform,
@@ -271,6 +274,14 @@ export async function handleRequest(request, env, {
   const url = new URL(request.url);
   if (!['http:', 'https:'].includes(url.protocol) || !PUBLIC_HOSTS.has(url.host) || url.username || url.password) {
     return new Response('Not found', { status: 404 });
+  }
+
+  // Public product pages and the backend-only telemetry API are served at the edge.
+  if (url.pathname.startsWith('/api/telemetry/')) return handleTelemetryRequest(request, env);
+  if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
+    const page = renderPublicRoute(url.pathname);
+    if (page && request.method === 'HEAD') return new Response(null, { status: page.status, headers: page.headers });
+    if (page) return page;
   }
 
   // Private llms.txt is available only on the authenticated control Worker.

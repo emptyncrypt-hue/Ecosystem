@@ -4,19 +4,19 @@
 
 - `/about`: Axiom observability overview; explain ingestion, query-backed telemetry and operational dashboards.
 - `/services`: live telemetry dashboards. Render only measurements returned by the telemetry API; show explicit unavailable/configuration and stale-data states.
-- `/gallery`: dashboard graphs only. Graph definitions are configuration-driven; do not include stock gallery or portfolio content.
+- `/gallery`: dashboard graphs only. Render only graphs backed by returned telemetry measurements; do not include stock gallery or portfolio content.
 - `/donate`: PayPal donation and webhook integration information. Clearly label Sandbox until live activation is separately approved.
 
 ## Axiom API contract
 
-Use the Axiom account's configured API domain. The default public API domain is `https://api.axiom.co`; set `AXIOM_DOMAIN` without a trailing slash. If the account uses a regional/custom edge domain, configure that exact domain rather than guessing.
+Set `AXIOM_DOMAIN` to the exact HTTPS base domain of the Axiom Edge deployment assigned to the account, without a trailing slash. Edge ingest and APL query requests use that deployment domain; do not assume `https://api.axiom.co` is the correct edge host. The core REST API uses `api.axiom.co`, but the ingest/query endpoints are edge endpoints. Do not guess a regional host.
 
 | Signal / operation | Method and path | Required headers / body |
 |---|---|---|
 | Dataset ingest (JSON) | `POST {AXIOM_DOMAIN}/v1/ingest/{DATASET_NAME}` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/json` |
 | Dataset ingest (NDJSON) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/x-ndjson` |
 | Dataset ingest (CSV) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: text/csv` |
-| Dataset query (APL) | `POST {AXIOM_DOMAIN}/v1/datasets/{DATASET_NAME}/query` | `Authorization: Bearer {AXIOM_QUERY_TOKEN}`; `Content-Type: application/json`; JSON body containing `{"apl":"..."}` |
+| Dataset query (APL) | `POST {AXIOM_DOMAIN}/v1/query/_apl?format=tabular` | `Authorization: Bearer {AXIOM_QUERY_TOKEN}`; `Content-Type: application/json`; JSON body containing `{"apl":"['DATASET_NAME'] | ..."}` |
 | OTLP traces (header dataset) | `POST {AXIOM_DOMAIN}/v1/traces` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {TRACES_DATASET}`; protobuf or JSON content type |
 | OTLP logs (header dataset) | `POST {AXIOM_DOMAIN}/v1/logs` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {LOGS_DATASET}`; protobuf or JSON content type |
 | OTLP metrics (header dataset) | `POST {AXIOM_DOMAIN}/v1/metrics` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Metrics-Dataset: {METRICS_DATASET}` |
@@ -29,21 +29,26 @@ For standard JSON event ingestion, optionally use `X-Axiom-Event-Labels` when la
 - `AXIOM_INGEST_TOKEN`: server-side write-only/ingest-scoped credential for event and OTLP ingestion.
 - `AXIOM_QUERY_TOKEN`: separate server-side query credential with only the dataset/query permissions needed by the dashboard API.
 - Never send either token to the browser. The browser calls a DuneSub backend endpoint; the backend performs Axiom requests.
+- `TELEMETRY_INGEST_TOKEN`: separate Worker secret used to authenticate stream producers to `POST /api/telemetry/ingest`; it is not an Axiom token.
 - Keep PayPal credentials completely separate from Axiom credentials.
 - Do not log authorization headers, tokens, raw payment data, raw webhook bodies, or unnecessary personal data.
 
 ### Suggested Worker configuration
 
 Non-secret variables:
-- `AXIOM_DOMAIN=https://api.axiom.co` (replace only with the account's verified regional/custom domain when applicable)
+- `AXIOM_DOMAIN=<verified Axiom Edge deployment base URL>` (required; obtain the exact host from the Axiom account)
 - `AXIOM_EVENTS_DATASET`
 - `AXIOM_TRACES_DATASET`
 - `AXIOM_LOGS_DATASET`
 - `AXIOM_METRICS_DATASET`
+- `TELEMETRY_ENVIRONMENT` (optional: `development`, `staging`, `sandbox`, or `production`)
 
 Worker secrets:
 - `AXIOM_INGEST_TOKEN`
 - `AXIOM_QUERY_TOKEN`
+- `TELEMETRY_INGEST_TOKEN`
+
+The deployed injector exposes `POST /api/telemetry/ingest` for authenticated JSON batches (maximum 100 allowlisted events per request) and `GET /api/telemetry/events?limit=100` for a sanitized dashboard projection. The query endpoint executes a fixed APL template over a 24-hour query window and returns source timestamps, freshness, and explicit empty/unavailable states. The public endpoint never returns credentials or arbitrary APL results. Configure these values through the Cloudflare Worker secret/variable store; do not commit them.
 
 Do not invent dataset names. Require explicit configuration validation at startup and fail closed for missing tokens or dataset identifiers.
 
@@ -56,8 +61,8 @@ Recommended normalized JSON event:
   "_time": "ISO-8601 timestamp",
   "service": "dunesub",
   "environment": "sandbox",
-  "source": "cloudflare-worker|seo-agent|protocolhub",
-  "event": "request|latency|error|health",
+  "source": "cloudflare-worker|seo-agent|protocolhub|dune-sub-core",
+  "event": "request|latency|error|health|deployment|security",
   "route": "/services",
   "status": 200,
   "duration_ms": 12
