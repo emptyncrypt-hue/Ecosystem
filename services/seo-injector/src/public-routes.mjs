@@ -14,7 +14,7 @@ function telemetry(){
 }
 const script=String.raw`<script>
 (function(){
- const stream=new EventSource('/api/telemetry/stream'),state=document.getElementById('telemetry-state');
+ const stream=window.__dunesubTelemetryStream || (window.__dunesubTelemetryStream=new EventSource('/api/telemetry/stream')),state=document.getElementById('telemetry-state');
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
  const cell=value=>{const td=document.createElement('td');td.textContent=String(value==null?'—':value);return td;};
  stream.addEventListener('ready',()=>{if(state){state.dataset.state='ok';state.textContent='Connected to the live telemetry stream.';}});
