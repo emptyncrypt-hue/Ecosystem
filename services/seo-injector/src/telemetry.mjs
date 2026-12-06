@@ -64,7 +64,7 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
   }catch{return json({error:'upstream_ingest_unavailable'},502);}finally{clearTimeout(timer);}
  }
  if(u.pathname===PREFIX+'events'){
-  if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');if(!c)return json({status:'unconfigured',events:[],stale:true},503);
   const raw=u.searchParams.get('limit')||'100';if(!/^\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
   const limit=Math.min(100,Math.max(1,Number(raw)));
