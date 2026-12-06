@@ -209,6 +209,9 @@ try {
   assert.ok(xml.includes(`<loc>${CANONICAL_HOME}</loc>`));
   assert.ok(!xml.includes('sepia-carnation-yj5e'));
   assert.ok(xml.includes('<loc>https://unrelated.squarespace.com/home</loc>'));
+  for (const path of ['/about', '/services', '/gallery', '/donate']) {
+    assert.ok(xml.includes(`<loc>https://www.dunesub.de${path}</loc>`), `missing sitemap route ${path}`);
+  }
   assert.equal(sitemap.headers.get('etag'), null);
   assert.equal(sitemap.headers.get('content-encoding'), null);
   assert.equal(calls.length, 13);
