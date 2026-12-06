@@ -1,6 +1,9 @@
 import {
   CANONICAL_HOME, SOCIAL_IMAGE_PATH,
 } from './platform.mjs';
+import dashboardConfig from './dashboard-graphs.json' with { type: 'json' };
+
+export const DASHBOARD_GRAPHS = Object.freeze(dashboardConfig);
 
 const pages = {
   '/': {
@@ -50,7 +53,11 @@ function nav(path) {
 
 function telemetryMarkup(path) {
   if (path === '/services') return `<section class="panel" aria-labelledby="stream-title"><div class="panel-head"><div><p class="eyebrow">AXIOM EVENT STREAM</p><h2 id="stream-title">Latest events</h2></div><span id="stream-state" class="state" role="status">Connecting to telemetry stream…</span></div><p id="freshness" class="muted">Waiting for the first source observation.</p><div class="table-wrap"><table><thead><tr><th>Time (UTC)</th><th>Service</th><th>Source</th><th>Event</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="events"><tr><td colspan="7">No telemetry has been received yet.</td></tr></tbody></table></div></section>`;
-  if (path === '/gallery') return `<section class="panel" aria-labelledby="graphs-title"><div class="panel-head"><div><p class="eyebrow">CONFIGURATION-DRIVEN GRAPHS</p><h2 id="graphs-title">Request duration</h2></div><span id="stream-state" class="state" role="status">Waiting for data</span></div><p id="freshness" class="muted">A graph is rendered only when real duration_ms samples are available.</p><svg id="duration-chart" viewBox="0 0 720 220" role="img" aria-label="Request duration measurements from Axiom" hidden><line x1="30" y1="180" x2="690" y2="180" stroke="currentColor" opacity=".3"/><polyline id="duration-line" fill="none" stroke="#eccca1" stroke-width="3" points=""/></svg><p id="graph-empty" class="empty">No numeric telemetry samples have been received yet.</p></section>`;
+  if (path === '/gallery') {
+    const graph = DASHBOARD_GRAPHS.graphs.find(item => item.kind === 'line' && /^[a-z][a-z0-9_]{0,63}$/.test(item.field));
+    if (!graph) return '<section class="panel"><p class="empty">No dashboard graphs are configured.</p></section>';
+    return `<section class="panel" aria-labelledby="graphs-title"><div class="panel-head"><div><p class="eyebrow">CONFIGURATION-DRIVEN GRAPHS</p><h2 id="graphs-title">${esc(graph.title)}</h2></div><span id="stream-state" class="state" role="status">Waiting for data</span></div><p id="freshness" class="muted">A graph is rendered only when real ${esc(graph.field)} samples are available.</p><svg id="duration-chart" data-field="${esc(graph.field)}" data-unit="${esc(graph.unit)}" viewBox="0 0 720 220" role="img" aria-label="${esc(graph.title)} measurements from Axiom" hidden><line x1="30" y1="180" x2="690" y2="180" stroke="currentColor" opacity=".3"/><polyline id="duration-line" fill="none" stroke="#eccca1" stroke-width="3" points=""/></svg><p id="graph-empty" class="empty">No numeric telemetry samples have been received yet.</p></section>`;
+  }
   if (path === '/') return `<section class="panel home-stream"><div class="panel-head"><div><p class="eyebrow">LIVE STREAM</p><h2>Operational pulse</h2></div><span id="stream-state" class="state" role="status">Connecting…</span></div><p id="freshness" class="muted">Live values appear when the configured Axiom stream returns events.</p><div id="home-events" class="event-grid"><p class="empty">Awaiting the first telemetry observation.</p></div><a class="button secondary" href="/services">Open live telemetry →</a></section>`;
   return '';
 }
