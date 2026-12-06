@@ -380,8 +380,8 @@
     },
     {
       "path": "docs/gate04-canonical-acceptance.md",
-      "sha256": "7c3c3785418d5d8845e758a7dad52ade4f98187a6a362e4cf108af21bc89dcb5",
-      "size_bytes": 3794,
+      "sha256": "cfcbb92d7324247781034e315ea560eae0bff43837fdd640e8b1c71470f07116",
+      "size_bytes": 4832,
       "origin": "repository-authored Gate-04 canonical acceptance increment",
       "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
     },
@@ -442,8 +442,8 @@
       "caveats": [
         "This file is part of the maintained repository verification/release process."
       ],
-      "size_bytes": 1127,
-      "sha256": "93d45ad7a0819859248f54660fc183500d3b6d7c5edc061b454e77a4121b1b33",
+      "size_bytes": 2092,
+      "sha256": "0c85b6a883d07da55bce8914e42e41e0cf9a270f8ac7e6db41ff42d85722a9b9",
       "modifications": [
         "Included in the canonical repository inventory for tamper detection."
       ]
@@ -494,8 +494,8 @@
     },
     {
       "path": "src/gate04-acceptance.mjs",
-      "sha256": "c8b40b9bfe0bc49655944ab5e92d25724df0a9728135c3affcae610161aab8cb",
-      "size_bytes": 4408,
+      "sha256": "e48da9d0daae1be5f3ccd382bb551daeefa7219ac7090ec9c5636d01753ca6fc",
+      "size_bytes": 7569,
       "origin": "repository-authored Gate-04 canonical acceptance increment",
       "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
     },
@@ -513,16 +513,16 @@
       "caveats": [
         "This file is part of the maintained repository verification/release process."
       ],
-      "size_bytes": 5831,
-      "sha256": "ffc0be6360b2814cd36c0319bec4764a3089bdeed3d8f38b186985afdba78467",
+      "size_bytes": 11371,
+      "sha256": "de5adad8f9995fbd85f9324040393a9fa01b08d153ecc1dcb5f8907889fb4f73",
       "modifications": [
         "Included in the canonical repository inventory for tamper detection."
       ]
     },
     {
       "path": "test/gate04-acceptance.test.mjs",
-      "sha256": "43272892d146a6e0e88eaababb6c4af4618ec569d06abeb203f847b41dae340c",
-      "size_bytes": 6280,
+      "sha256": "3b4a8a8fda5f55a574d0446f7bdd1e50b74a4aec1a3ba9aedeef91c1da1588d0",
+      "size_bytes": 8188,
       "origin": "repository-authored Gate-04 canonical acceptance increment",
       "section": "GACC Gate-04 canonical acceptance and atomic Firestore evidence"
     },
@@ -540,8 +540,8 @@
       "caveats": [
         "This file is part of the maintained repository verification/release process."
       ],
-      "size_bytes": 6852,
-      "sha256": "25e579e2fe520ac2db4e60eb445b9b559a485e87846d1f2b9df8bb96e018ce2d",
+      "size_bytes": 11178,
+      "sha256": "2ffb477b1c74dea6b7539ded41ae42abe474df89f99870d4a6e57630b328eb8f",
       "modifications": [
         "Included in the canonical repository inventory for tamper detection."
       ]
