@@ -10,7 +10,7 @@ const safeCollection = value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-
 const documentId = value => sha256(Buffer.from(value));
 
 const OBSERVATION_DOMAIN = 'GACC-GATE-04-STATE-OBSERVATION-V1';
-const observationBytes = observation => Buffer.from(OBSERVATION_DOMAIN + '\\n' + JSON.stringify(Object.fromEntries(
+const observationBytes = observation => Buffer.from(OBSERVATION_DOMAIN + '\n' + JSON.stringify(Object.fromEntries(
   ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
 )));
 
