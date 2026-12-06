@@ -68,6 +68,8 @@ test('inventory rejects path traversal and duplicate entries', async () => {
 test('five signed Ed25519 gate receipts are unique and bound to source and build', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'ecosystem-receipts-'));
   const previousKey = process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY;
+  const previousObserverKey = process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY;
+  const previousObserverKeyId = process.env.GACC_GATE04_OBSERVER_KEY_ID;
   try {
     await mkdir(path.join(root, 'inventory'));
     const gateIds = ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'];
@@ -88,6 +90,10 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
     const subjectSha256 = createHash('sha256').update(inventoryBytes).digest('hex');
     const buildDigest = 'sha256:' + 'a'.repeat(64);
     const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const observerPair = generateKeyPairSync('ed25519');
+    const observerKeyId = 'observer-test-key';
+    process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY = observerPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    process.env.GACC_GATE04_OBSERVER_KEY_ID = observerKeyId;
     process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY = publicKey.export({ type: 'spki', format: 'pem' }).toString();
     const issuedAt = new Date(Date.now() - 30_000).toISOString();
     const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -104,9 +110,14 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
       schema: 'gacc.gate04.evidence-record.v1', gateId: 'GACC-GATE-04', status: 'pass',
       incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43),
       manifestDigest: 'sha256:' + subjectSha256, proofSha256, decision: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
-      signerKeyIds: { recovery: 'r', trustedLeader: 'l', independentObserver: 'o' },
+      signerKeyIds: { recovery: 'r', trustedLeader: 'l', independentObserver: observerKeyId },
       receipt: { status: 'pass', recoveryProofSha256: proofSha256, recoveryProofBase64: proofBytes.toString('base64') },
-      stateTransitionObservation: { status: 'verified', independentlyObserved: true, incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43), from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED', sourceId: 'test-observer', evidenceSha256: 'c'.repeat(64) }
+      stateTransitionObservation: (() => {
+        const observation = { status: 'verified', independentlyObserved: true, incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43), from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED', sourceId: 'test-observer', observedAt: new Date().toISOString(), evidenceSha256: 'c'.repeat(64), keyId: observerKeyId };
+        const payload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]]))));
+        observation.signature = sign(null, payload, observerPair.privateKey).toString('base64');
+        return observation;
+      })()
     };
     const gate04Path = path.join(root, 'gate04-evidence.json');
     await writeFile(gate04Path, JSON.stringify(gate04Record));
@@ -125,6 +136,10 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
   } finally {
     if (previousKey === undefined) delete process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY;
     else process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY = previousKey;
+    if (previousObserverKey === undefined) delete process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY;
+    else process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY = previousObserverKey;
+    if (previousObserverKeyId === undefined) delete process.env.GACC_GATE04_OBSERVER_KEY_ID;
+    else process.env.GACC_GATE04_OBSERVER_KEY_ID = previousObserverKeyId;
     await rm(root, { recursive: true, force: true });
   }
 });
