@@ -48,7 +48,7 @@ test('ingest fails closed when dataset or ingest credential is not configured',a
 
 test('query endpoint returns only sanitized real rows and computes freshness from source timestamps',async()=>{
  let request;
- const payload={tables:[{fields:[{name:'_time'},{name:'source'},{name:'event'},{name:'route'},{name:'status'},{name:'duration_ms'},{name:'secret'}],columns:[['2026-12-06T10:00:00.000Z'],['protocolhub'],['error'],['/api'],[503],[44],['private']]}]};
+ const payload={tables:[{fields:[{name:'_time'},{name:'source'},{name:'event'},{name:'route'},{name:'status'},{name:'duration_ms'},{name:'secret'}],columns:[['2026-12-06T10:00:00.000Z'],['protocolhub'],['error'],['/api'],['503'],[44],['private']]}]};
  const res=await handleTelemetryRequest(new Request('https://www.dunesub.de/api/telemetry/events?limit=5'),env,{async fetchImpl(url,options){request={url,options};return Response.json(payload);}});
  assert.equal(res.status,200);
  const data=await res.json();
@@ -57,7 +57,7 @@ test('query endpoint returns only sanitized real rows and computes freshness fro
  assert.ok(!JSON.stringify(data).includes('private'));
  assert.equal(request.url,'https://edge.example.axiom.co/v1/query/_apl?format=tabular');
  assert.equal(request.options.headers.authorization,'Bearer '+env.AXIOM_QUERY_TOKEN);
- assert.ok(request.options.body.includes("['dunesub_events']"));assert.ok(request.options.body.includes('take 5'));
+ assert.ok(request.options.body.includes("['dunesub_events']"));assert.ok(request.options.body.includes('take 5'));assert.ok(request.options.body.includes('startTime'));assert.ok(request.options.body.includes('endTime'));
 });
 
 test('query endpoint distinguishes unconfigured, empty, stale and upstream-failure states',async()=>{
