@@ -14,6 +14,7 @@ const config = {
   accountId: 'c01bd8dd02ec6b1dd3a05ea21649d1b8',
   workerName: 'dunesub-seo-agent', databaseName: 'dunesub-seo-agent-db',
   queueName: 'dunesub-seo-agent-drafts', namespaceTitle: 'dunesub-seo-overrides',
+  injectorService: 'dunesub-seo-injector',
 };
 const credentials = { CLOUDFLARE_API_TOKEN: 'test-cloudflare-credential', AGENT_TOKEN: 'test-distinct-agent-credential' };
 const bridge = {
@@ -75,6 +76,7 @@ test('SEO deployment configuration targets dunesub and preserves approval policy
   assert.equal(generated.d1_databases[0].binding, 'DB');
   assert.equal(generated.kv_namespaces[0].binding, 'OVERRIDES');
   assert.equal(generated.ai.binding, 'AI');
+  assert.deepEqual(generated.services, [{ binding: 'SEO_INJECTOR', service: config.injectorService }]);
   const text = await readFile(join(rootDir, 'services/seo-agent/wrangler.jsonc'), 'utf8');
   assert.match(text, /LOCAL PLACEHOLDERS ONLY/);
   assert.doesNotMatch(text, /AGENT_TOKEN|CLOUDFLARE_API_TOKEN|INTERNAL_LLMS_/);
@@ -89,6 +91,7 @@ test('configuration rejects secret fields, account emails, URL credentials, and 
     { ...config, siteUrl: 'https://dunesub.de/private' },
     { ...config, siteUrl: 'http://dunesub.de' },
     { ...config, workerName: '../other-worker' },
+    { ...config, injectorService: '../untrusted-worker' },
   ]) assert.throws(() => validateConfig(invalid));
   assert.equal(validateConfig({ ...config, siteUrl: 'https://dunesub.de/' }).siteUrl, 'https://dunesub.de');
   assert.throws(() => buildWranglerConfig(config, { databaseId: '00000000-0000-0000-0000-000000000000', namespaceId: namespace.id }), /invalid resource/);
