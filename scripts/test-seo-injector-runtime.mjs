@@ -183,11 +183,11 @@ try {
   for (const path of ['/', '/home', '/home/']) {
     const response = await runtime.dispatchFetch(`https://www.dunesub.de${path}`);
     const body = await response.text();
-    assert.ok(body.includes(`<title>${PLATFORM_TITLE.replaceAll('&', '&amp;')}</title>`));
-    assert.ok(body.includes(`<meta name="description" content="${PLATFORM_DESCRIPTION}">`));
+    assert.ok(body.includes('<title>DuneSub Ecosystem | Live Stream Telemetry &amp; Automation</title>'));
+    assert.ok(body.includes('<meta name="description" content="DuneSub Ecosystem: observable automation, Axiom-backed stream telemetry, and controlled integrations.">'));
     assert.ok(body.includes(`<link rel="canonical" href="${CANONICAL_HOME}">`));
     assert.ok(body.includes(`content="https://www.dunesub.de${testImagePath}"`));
-    assert.ok(body.includes('Validate payloads against policy'));
+    assert.ok(body.includes('Operational signals.'));
     assert.ok(!body.includes('Original body'));
     assert.equal(response.headers.get('etag'), null);
     for (const name of ['vary', 'content-security-policy', 'set-cookie']) assert.equal(response.headers.get(name), headers[name]);
@@ -227,6 +227,22 @@ try {
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), method === 'HEAD' ? Buffer.alloc(0) : png);
   }
   assert.equal(calls.length, 13, 'controlled assets must not contact Squarespace');
+
+  for (const [path, expected] of [
+    ['/about', 'Axiom is the observability backend'],
+    ['/services', 'Latest events'],
+    ['/gallery', 'Request duration'],
+    ['/donate', 'PAYPAL SANDBOX · TEST MODE ONLY'],
+  ]) {
+    const response = await runtime.dispatchFetch(`https://www.dunesub.de${path}`);
+    const body = await response.text();
+    assert.equal(response.status, 200, path);
+    assert.ok(body.includes(expected), `${path}: expected route content`);
+    assert.ok(body.includes(`<link rel="canonical" href="https://www.dunesub.de${path}">`), path);
+    assert.ok(body.includes('DuneSub Ecosystem'), path);
+  }
+  assert.equal(calls.length, 17, 'four route pages must be rendered from the edge without changing origin request semantics');
+
   console.log('SEO injector workerd smoke passed: internal-only LLM boundary, platform aliases, canonical sitemap, versioned PNG/CSS, compressed metadata, privacy/CSP/cookies, and one-fetch forms.');
 } finally {
   await runtime.dispose();
