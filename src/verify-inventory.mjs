@@ -47,7 +47,7 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
   try { observerKey = createPublicKey(observerPem); }
   catch { fail('Trusted Gate-04 independent-observer public key is invalid.'); }
   if (observerKey.asymmetricKeyType !== 'ed25519') fail('Gate-04 independent-observer key must be Ed25519.');
-  const observationPayload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(
+  const observationPayload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\n' + JSON.stringify(Object.fromEntries(
     ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
   )));
   const observationSignature = Buffer.from(observation.signature ?? '', 'base64');
