@@ -1,12 +1,12 @@
 const PREFIX='/api/telemetry/';
-const DATASET=/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const DATASET=/^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,78}[A-Za-z0-9])?$/;
 const SOURCE=/^(cloudflare-worker|seo-agent|protocolhub|dune-sub-core)$/;
 const EVENT=/^(request|latency|error|health|deployment|security)$/;
 const FIELDS=new Set(['_time','environment','source','event','route','status','duration_ms']);
 const MAX_BYTES=65536;
 function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});}
 function config(env,tokenKey,datasetKey){
- let u;try{u=new URL(env.AXIOM_DOMAIN||'https://api.axiom.co');}catch{return null;}
+ let u;try{u=new URL(env.AXIOM_DOMAIN||'');}catch{return null;}
  const dataset=env[datasetKey],token=env[tokenKey];
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||u.port||
     typeof dataset!=='string'||!DATASET.test(dataset)||typeof token!=='string'||token.length<16)return null;
@@ -36,14 +36,21 @@ function eventOf(x,env){
 function rowsOf(data){
  if(Array.isArray(data&&data.matches))return data.matches;
  if(Array.isArray(data&&data.data))return data.data;
- const t=data&&Array.isArray(data.tables)?data.tables[0]:null;if(!t||!Array.isArray(t.columns)||!Array.isArray(t.rows))return [];
- const names=t.columns.map(c=>typeof c==='string'?c:c.name);
- return t.rows.map(row=>Object.fromEntries(names.map((name,i)=>[name,row[i]])));
+ const t=data&&Array.isArray(data.tables)?data.tables[0]:null;if(!t)return [];
+ if(Array.isArray(t.rows)&&Array.isArray(t.columns)){
+  const names=t.columns.map(c=>typeof c==='string'?c:c.name);
+  return t.rows.map(row=>Object.fromEntries(names.map((name,i)=>[name,row[i]])));
+ }
+ const names=Array.isArray(t.fields)?t.fields.map(f=>typeof f==='string'?f:f.name):[];
+ if(!names.length||!Array.isArray(t.columns))return [];
+ const count=t.columns.reduce((n,column)=>Math.max(n,Array.isArray(column)?column.length:0),0);
+ return Array.from({length:count},(_,row)=>Object.fromEntries(names.map((name,index)=>[name,Array.isArray(t.columns[index])?t.columns[index][row]:undefined])));
 }
 async function query(c,apl,fetcher){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
  try{
-  const r=await fetcher(c.domain+'/v1/datasets/'+encodeURIComponent(c.dataset)+'/query',{method:'POST',signal:ctl.signal,headers:{authorization:'Bearer '+c.token,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({apl:apl})});
+  const apl="['"+c.dataset+"'] | where isnotempty(_time) | project _time, source, event, route, status, duration_ms | sort by _time desc | take "+limit;
+  const r=await fetcher(c.domain+'/v1/query/_apl?format=tabular',{method:'POST',signal:ctl.signal,headers:{authorization:'Bearer '+c.token,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({apl:apl})});
   if(!r.ok)return null;const data=await r.json();
   return rowsOf(data).map(x=>({_time:typeof x._time==='string'?x._time:null,source:typeof x.source==='string'?x.source:null,event:typeof x.event==='string'?x.event:null,route:typeof x.route==='string'?x.route:null,status:Number.isInteger(x.status)?x.status:null,duration_ms:typeof x.duration_ms==='number'&&Number.isFinite(x.duration_ms)?x.duration_ms:null})).filter(x=>x._time&&Number.isFinite(Date.parse(x._time)));
  }catch{return null;}finally{clearTimeout(timer);}
@@ -68,7 +75,7 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
   const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');if(!c)return json({status:'unconfigured',events:[],stale:true},503);
   const raw=u.searchParams.get('limit')||'100';if(!/^\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
   const limit=Math.min(100,Math.max(1,Number(raw)));
-  const events=await query(c,'* | where isnotempty(_time) | project _time, source, event, route, status, duration_ms | sort by _time desc | take '+limit,fetchImpl);
+  const events=await query(c,limit,fetchImpl);
   if(!events)return json({status:'unavailable',events:[],stale:true},503);
   const latest=events.reduce((v,x)=>Math.max(v,Date.parse(x._time)),0),age=latest?Math.max(0,Date.now()-latest):null;
   const ds=events.map(x=>x.duration_ms).filter(x=>x!==null);
