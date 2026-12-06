@@ -26,9 +26,9 @@ function eventOf(x,env){
  if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!FIELDS.has(k)))return null;
  if(typeof x.source!=='string'||!SOURCE.test(x.source)||typeof x.event!=='string'||!EVENT.test(x.event))return null;
  const t=x._time===undefined?new Date().toISOString():x._time;
- if(typeof t!=='string'||!/^\\d{4}-\\d\\d-\\d\\dT/.test(t)||!Number.isFinite(Date.parse(t)))return null;
+ if(typeof t!=='string'||!/^\d{4}-\d\d-\d\dT/.test(t)||!Number.isFinite(Date.parse(t)))return null;
  const out={_time:new Date(t).toISOString(),service:'dunesub',environment:typeof x.environment==='string'&&/^(development|staging|sandbox|production)$/.test(x.environment)?x.environment:(env.TELEMETRY_ENVIRONMENT||'sandbox'),source:x.source,event:x.event};
- if(x.route!==undefined){if(typeof x.route!=='string'||x.route.length>256||!x.route.startsWith('/')||/[\\r\\n?#]/.test(x.route))return null;out.route=x.route;}
+ if(x.route!==undefined){if(typeof x.route!=='string'||x.route.length>256||!x.route.startsWith('/')||/[\r\n?#]/.test(x.route))return null;out.route=x.route;}
  if(x.status!==undefined){if(!Number.isInteger(x.status)||x.status<100||x.status>599)return null;out.status=x.status;}
  if(x.duration_ms!==undefined){if(typeof x.duration_ms!=='number'||!Number.isFinite(x.duration_ms)||x.duration_ms<0||x.duration_ms>600000)return null;out.duration_ms=x.duration_ms;}
  return out;
@@ -53,7 +53,7 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
  if(u.pathname===PREFIX+'ingest'){
   if(req.method!=='POST')return json({error:'method_not_allowed'},405);
   const secret=env.TELEMETRY_INGEST_TOKEN;if(typeof secret!=='string'||secret.length<16||!authorized(req,secret))return json({error:'unauthorized'},401);
-  if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers.get('content-type')||''))return json({error:'unsupported_media_type'},415);
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')||''))return json({error:'unsupported_media_type'},415);
   const payload=await readBody(req),input=Array.isArray(payload)?payload:[payload];
   if(!input.length||input.length>100||input.some(x=>!x))return json({error:'invalid_event_batch'},400);
   const events=input.map(x=>eventOf(x,env));if(events.some(x=>!x))return json({error:'invalid_event_schema'},400);
@@ -66,7 +66,7 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
  if(u.pathname===PREFIX+'events'){
   if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
   const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');if(!c)return json({status:'unconfigured',events:[],stale:true},503);
-  const raw=u.searchParams.get('limit')||'100';if(!/^\\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
+  const raw=u.searchParams.get('limit')||'100';if(!/^\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
   const limit=Math.min(100,Math.max(1,Number(raw)));
   const events=await query(c,'* | where isnotempty(_time) | project _time, source, event, route, status, duration_ms | sort by _time desc | take '+limit,fetchImpl);
   if(!events)return json({status:'unavailable',events:[],stale:true},503);
