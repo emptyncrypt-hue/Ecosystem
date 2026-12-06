@@ -111,6 +111,7 @@ test('invalid dataset names and non-HTTPS Axiom domains fail closed', async () =
     { ...env, AXIOM_EVENTS_DATASET: 'events | take 100' },
     { ...env, AXIOM_DOMAIN: 'http://api.axiom.co' },
     { ...env, AXIOM_DOMAIN: 'https://user:pass@api.axiom.co' },
+    { ...env, AXIOM_QUERY_TOKEN: ' token-with-whitespace ' },
   ]) {
     const response = await handleTelemetryRequest(
       new Request('https://www.dunesub.de/api/telemetry/snapshot'),
@@ -119,4 +120,13 @@ test('invalid dataset names and non-HTTPS Axiom domains fail closed', async () =
     );
     assert.equal(response.status, 503);
   }
+});
+
+test('telemetry endpoints reject non-GET methods', async () => {
+  const response = await handleTelemetryRequest(
+    new Request('https://www.dunesub.de/api/telemetry/snapshot', { method: 'POST' }),
+    env,
+    { fetchImpl: async () => { throw new Error('must not fetch'); } },
+  );
+  assert.equal(response.status, 405);
 });
