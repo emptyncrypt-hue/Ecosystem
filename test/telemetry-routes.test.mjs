@@ -111,7 +111,7 @@ test('edge handler routes public pages and telemetry without contacting Squaresp
   assert.equal(page.status,200);
   const html=await page.text();
   assert.ok(html.includes('Live ecosystem telemetry'),path);
-  assert.ok(html.includes("new EventSource('/api/telemetry/stream')"),path);
+  assert.ok(html.includes('src="/__dunesub/telemetry-broadcast.js"'),path);
  }
  const api=await handleRequest(new Request('https://www.dunesub.de/api/telemetry/events'),{},deps);
  assert.equal(api.status,503);assert.equal((await api.json()).status,'unconfigured');
