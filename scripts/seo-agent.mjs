@@ -15,7 +15,7 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const HEX_ID = /^[a-f0-9]{32}$/i;
 
 export function validateConfig(input) {
-  const keys = ['siteUrl', 'authOrigin', 'siteName', 'siteDescription', 'accountId', 'workerName', 'databaseName', 'queueName', 'namespaceTitle', 'sitemapOriginAliases', 'homepagePathAliases'];
+  const keys = ['siteUrl', 'authOrigin', 'siteName', 'siteDescription', 'accountId', 'workerName', 'databaseName', 'queueName', 'namespaceTitle', 'sitemapOriginAliases', 'homepagePathAliases', 'injectorService'];
   if (!input || typeof input !== 'object' || Array.isArray(input)
       || Object.keys(input).some(key => !keys.includes(key))) {
     throw new Error('SEO configuration accepts only documented non-secret fields.');
@@ -46,6 +46,9 @@ export function validateConfig(input) {
   if (input.siteDescription !== undefined && (typeof input.siteDescription !== 'string' || !input.siteDescription.trim()
       || input.siteDescription.length > 500 || /[<>\u0000-\u001f\u007f]/.test(input.siteDescription))) {
     throw new Error('siteDescription must be 1–500 characters of single-line plain text.');
+  }
+  if (input.injectorService !== undefined && (typeof input.injectorService !== 'string' || !NAME.test(input.injectorService))) {
+    throw new Error('injectorService must be a valid Cloudflare Worker service name.');
   }
   let homepagePathAliases;
   if (input.homepagePathAliases !== undefined) {
@@ -107,6 +110,7 @@ export function buildWranglerConfig(config, resources) {
       producers: [{ binding: 'DRAFT_QUEUE', queue: config.queueName }],
       consumers: [{ queue: config.queueName, max_batch_size: 1, max_batch_timeout: 5, max_retries: 3 }],
     },
+    ...(config.injectorService ? { services: [{ binding: 'SEO_INJECTOR', service: config.injectorService }] } : {}),
     vars: {
       SITE_URL: config.siteUrl,
       ...(config.authOrigin !== undefined ? { AUTH_ORIGIN: config.authOrigin } : {}),
