@@ -12,7 +12,36 @@ function telemetry(){
  '<section class="panel"><h2>Event duration</h2><p>Latency measurements returned by Axiom; points without a duration are omitted.</p><svg class="chart" id="duration-chart" viewBox="0 0 800 220" role="img" aria-label="Latency measurements from Axiom"></svg></section>'+
  '<section class="panel" style="margin-top:14px"><h2>Recent stream events</h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Source</th><th>Event</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="events-body"><tr><td colspan="6">Waiting for telemetry data…</td></tr></tbody></table></div></section>';
 }
-const script='<script>(function(){async function refresh(){const state=document.getElementById("telemetry-state"),put=(id,v)=>{document.getElementById(id).textContent=v;};try{const r=await fetch("/api/telemetry/events?limit=100",{headers:{accept:"application/json"},cache:"no-store",credentials:"same-origin"}),d=await r.json();if(!r.ok){state.dataset.state="error";state.textContent=d.status==="unconfigured"?"Telemetry is not configured. Set the Axiom events dataset and query token as Worker configuration/secrets.":"Telemetry query is temporarily unavailable; no measurements are shown.";return;}if(d.status==="empty"){state.textContent="Axiom query succeeded, but the selected dataset returned no events.";state.dataset.state="empty";}else{state.textContent=(d.stale?"Last returned event is stale. ":"Live query completed. ")+"Latest source timestamp: "+new Date(d.latestEventAt).toLocaleString()+".";state.dataset.state=d.stale?"stale":"ok";}put("metric-count",d.count);put("metric-errors",d.errors);put("metric-latency",d.averageDurationMs==null?"—":Math.round(d.averageDurationMs)+" ms");put("metric-latest",d.latestEventAt?new Date(d.latestEventAt).toLocaleTimeString():"—");const body=document.getElementById("events-body");body.replaceChildren();if(!d.events.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No events returned.";tr.append(td);body.append(tr);}d.events.forEach(e=>{const tr=document.createElement("tr");[new Date(e._time).toLocaleString(),e.source,e.event,e.route,e.status,e.duration_ms==null?null:e.duration_ms+" ms"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v==null?"—":v);tr.append(td);});body.append(tr);});const pts=d.events.filter(e=>Number.isFinite(e.duration_ms)).slice().reverse(),svg=document.getElementById("duration-chart");svg.replaceChildren();if(pts.length){const max=Math.max(1,...pts.map(e=>e.duration_ms)),coords=pts.map((e,i)=>[30+i*740/Math.max(1,pts.length-1),190-e.duration_ms/max*165]),line=document.createElementNS("http://www.w3.org/2000/svg","polyline");line.setAttribute("class","chart-line");line.setAttribute("points",coords.map(p=>p.join(",")).join(" "));svg.append(line);coords.forEach(p=>{const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("class","chart-dot");c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("r","3.5");svg.append(c);});}else{const t=document.createElementNS("http://www.w3.org/2000/svg","text");t.setAttribute("x","20");t.setAttribute("y","32");t.setAttribute("fill","#a5b3b2");t.textContent="No latency measurements returned.";svg.append(t);}}catch(_){state.dataset.state="error";state.textContent="Telemetry query failed. Check Worker configuration and Axiom availability.";}}refresh();setInterval(refresh,30000);})();</script>';
+const script=String.raw`<script>
+(function(){
+ const stream=new EventSource('/api/telemetry/stream'),state=document.getElementById('telemetry-state');
+ const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ const cell=value=>{const td=document.createElement('td');td.textContent=String(value==null?'—':value);return td;};
+ stream.addEventListener('ready',()=>{if(state){state.dataset.state='ok';state.textContent='Connected to the live telemetry stream.';}});
+ stream.addEventListener('telemetry',event=>{
+  let d;try{d=JSON.parse(event.data);}catch{if(state){state.dataset.state='error';state.textContent='Telemetry stream returned an invalid event.';}return;}
+  if(!d||!Array.isArray(d.events)){if(state){state.dataset.state='error';state.textContent='Telemetry is temporarily unavailable; reconnecting.';}return;}
+  if(state){state.dataset.state=d.status==='ok'&&!d.stale?'ok':d.status==='unavailable'?'error':d.stale?'stale':'empty';
+   state.textContent=d.status==='unavailable'?'Telemetry query unavailable; the stream will retry.':
+    d.status==='empty'?'Axiom query succeeded, but no events were returned.':
+    (d.stale?'Latest returned event is stale. ':'Live stream update. ')+
+    (d.latestEventAt?'Latest source timestamp: '+new Date(d.latestEventAt).toLocaleString()+'.':'No source timestamp available.');}
+  put('metric-count',d.count==null?'—':d.count);put('metric-errors',d.errors==null?'—':d.errors);
+  put('metric-latency',d.averageDurationMs==null?'—':Math.round(d.averageDurationMs)+' ms');
+  put('metric-latest',d.latestEventAt?new Date(d.latestEventAt).toLocaleTimeString():'—');
+  const body=document.getElementById('events-body');
+  if(body){body.replaceChildren();if(!d.events.length){const tr=document.createElement('tr'),td=cell('No events returned.');td.colSpan=6;tr.append(td);body.append(tr);}
+   d.events.forEach(e=>{const tr=document.createElement('tr');[e._time?new Date(e._time).toLocaleString():'—',e.source,e.event,e.route,e.status,e.duration_ms==null?null:e.duration_ms+' ms'].forEach(v=>tr.append(cell(v)));body.append(tr);});}
+  const points=d.events.filter(e=>Number.isFinite(e.duration_ms)).slice().reverse(),svg=document.getElementById('duration-chart');
+  if(svg){svg.replaceChildren();if(points.length){const max=Math.max(1,...points.map(e=>e.duration_ms)),coords=points.map((e,i)=>[30+i*740/Math.max(1,points.length-1),190-e.duration_ms/max*165]);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('class','chart-line');line.setAttribute('points',coords.map(v=>v.join(',')).join(' '));svg.append(line);
+    coords.forEach(v=>{const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('class','chart-dot');dot.setAttribute('cx',v[0]);dot.setAttribute('cy',v[1]);dot.setAttribute('r','3.5');svg.append(dot);});}
+   else{const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x','20');label.setAttribute('y','32');label.setAttribute('fill','#a5b3b2');label.textContent='No latency measurements returned.';svg.append(label);}}
+ });
+ stream.onerror=()=>{if(state){state.dataset.state='error';state.textContent='Live telemetry stream disconnected; EventSource is reconnecting.';}};
+})();
+</script>`;
+
 export function renderPublicRoute(path){
  const p=pages[path];if(!p)return null;
  const canonical='https://www.dunesub.de'+path;
