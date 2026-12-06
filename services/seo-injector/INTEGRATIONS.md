@@ -50,6 +50,8 @@ Worker secrets:
 
 The deployed injector exposes `POST /api/telemetry/ingest` for authenticated JSON batches (maximum 100 allowlisted events per request) and `GET /api/telemetry/events?limit=100` for a sanitized dashboard projection. The query endpoint executes a fixed APL template over a 24-hour query window and returns source timestamps, freshness, and explicit empty/unavailable states. The public endpoint never returns credentials or arbitrary APL results. Configure these values through the Cloudflare Worker secret/variable store; do not commit them.
 
+The same-origin `GET /api/telemetry/stream` endpoint broadcasts the sanitized query projection as server-sent events (SSE). It polls the fixed APL query every 15 seconds, caps each response at 100 events, and closes after 50 seconds so browsers reconnect automatically. The browser uses `EventSource`; it never receives Axiom credentials. Query errors and empty datasets are emitted as explicit states rather than fabricated values.
+
 Do not invent dataset names. Require explicit configuration validation at startup and fail closed for missing tokens or dataset identifiers.
 
 ### Event envelope and dashboard behavior
