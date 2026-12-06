@@ -38,6 +38,22 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
       !/^[a-f0-9]{64}$/.test(observation.evidenceSha256 ?? '')) {
     fail('Gate-04 independent state-transition evidence is missing or mismatched.');
   }
+  const observerKeyId = process.env.GACC_GATE04_OBSERVER_KEY_ID;
+  const observerPem = process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY;
+  if (!observerKeyId || observation.keyId !== observerKeyId || !observerPem) {
+    fail('Trusted Gate-04 independent-observer key is not configured; acceptance remains NO-GO.');
+  }
+  let observerKey;
+  try { observerKey = createPublicKey(observerPem); }
+  catch { fail('Trusted Gate-04 independent-observer public key is invalid.'); }
+  if (observerKey.asymmetricKeyType !== 'ed25519') fail('Gate-04 independent-observer key must be Ed25519.');
+  const observationPayload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(
+    ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
+  )));
+  const observationSignature = Buffer.from(observation.signature ?? '', 'base64');
+  if (observationSignature.length !== 64 || !verifySignature(null, observationPayload, observerKey, observationSignature)) {
+    fail('Gate-04 independent state-observation signature is invalid.');
+  }
   for (const role of ['recovery', 'trustedLeader', 'independentObserver']) {
     if (typeof record.signerKeyIds?.[role] !== 'string' || !record.signerKeyIds[role]) {
       fail('Gate-04 signer identities are incomplete.');
