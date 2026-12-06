@@ -34,7 +34,7 @@ export function renderPlatform(override = {}) {
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap"><a class="brand" href="/" aria-label="DuneSub Ecosystem home"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="12" ry="21" transform="rotate(0 24 24)"/><ellipse cx="24" cy="24" rx="12" ry="21" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="12" ry="21" transform="rotate(120 24 24)"/><circle cx="24" cy="7" r="2.2"/><circle cx="9.3" cy="32.5" r="2.2"/><circle cx="38.7" cy="32.5" r="2.2"/></svg><span>DuneSub <strong>Ecosystem</strong></span></a>
-<nav aria-label="Main navigation"><a href="#capabilities">Capabilities</a><a href="#workflow">Workflow</a><a href="#source">Source <span aria-hidden="true">↗</span></a></nav></header>
+<nav aria-label="Main navigation"><a href="/about">About</a><a href="/services">Services</a><a href="/gallery">Gallery</a><a href="/donate">Donate</a><a href="#capabilities">Capabilities</a><a href="#workflow">Workflow</a><a href="#source">Source <span aria-hidden="true">↗</span></a></nav></header>
 <main id="main">
 <section class="hero wrap" aria-labelledby="hero-title"><div class="hero-copy"><p class="eyebrow"><span></span>Policy tools · SEO automation · Verified integrations</p>
 <h1 id="hero-title">Build with policy.<br><em>Publish with confidence.</em></h1>
