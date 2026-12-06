@@ -114,7 +114,7 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
       receipt: { status: 'pass', recoveryProofSha256: proofSha256, recoveryProofBase64: proofBytes.toString('base64') },
       stateTransitionObservation: (() => {
         const observation = { status: 'verified', independentlyObserved: true, incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43), from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED', sourceId: 'test-observer', observedAt: new Date().toISOString(), evidenceSha256: 'c'.repeat(64), keyId: observerKeyId };
-        const payload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]]))));
+        const payload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\n' + JSON.stringify(Object.fromEntries(['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]]))));
         observation.signature = sign(null, payload, observerPair.privateKey).toString('base64');
         return observation;
       })()
