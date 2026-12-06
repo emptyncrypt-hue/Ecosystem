@@ -66,6 +66,23 @@ Recommended normalized JSON event:
 
 Dashboard query requests use the APL endpoint above. Query windows, dataset names and APL must be server-controlled or validated against an allowlist; do not accept arbitrary user-provided APL to execute with a privileged token. Render only actual returned measurements. Graphs must show source timestamps, freshness, query errors and empty states; never synthesize live values.
 
+### Public telemetry endpoints
+
+The website edge Worker exposes two read-only endpoints backed by the configured events dataset:
+
+- `GET /api/telemetry/snapshot`: one bounded Axiom query; returns a sanitized event projection and explicit `ok`, `stale`, `empty`, `error`, or `unconfigured` state.
+- `GET /api/telemetry/stream`: server-sent events (SSE). The Worker queries the same fixed APL window every 15 seconds and closes the stream after 50 seconds so EventSource can reconnect. The browser never receives an Axiom credential.
+
+The query is fixed to the configured events dataset, a 15-minute window, descending event time, and at most 100 records. Only `_time`/timestamp, `service`, `environment`, `source`, `event`, `route`, `status`, and `duration_ms` are projected to the browser. Samples older than two minutes are marked stale. Missing configuration returns an explicit unavailable state; empty or failed queries never produce placeholder values.
+
+Required edge Worker configuration:
+
+- `AXIOM_DOMAIN` (optional; defaults to `https://api.axiom.co`)
+- `AXIOM_EVENTS_DATASET` (required non-secret dataset identifier)
+- `AXIOM_QUERY_TOKEN` (required server-side secret, query-only)
+
+The existing `AXIOM_INGEST_TOKEN` remains separate and is not used by the public query/stream handler. Configure the dataset variable and query secret in the Cloudflare Worker environment through the approved secret/configuration channel; do not commit values or paste credentials into GitHub issues. The Worker fails closed with HTTP 503 until both are configured.
+
 ## PayPal Sandbox
 
 Webhook receiver must use the PayPal Sandbox API host and Sandbox app credentials until verification and end-to-end tests pass. Use the PayPal `POST /v1/notifications/verify-webhook-signature` endpoint with the registered webhook ID, original event body and transmission headers. Reject invalid signatures before event processing.
