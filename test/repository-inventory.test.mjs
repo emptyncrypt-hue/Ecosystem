@@ -58,7 +58,8 @@ test('inventory rejects path traversal and duplicate entries', async () => {
         required: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest','signature'],
         signedFields: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest']
       },
-      gates: ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'].map(id => ({ id, required: true, acceptance: 'evidence' }))
+      gates: ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'].map(id => ({ id, required: true, acceptance: 'evidence' })),
+      gate04: { id: 'GACC-GATE-04', required: true, signatureAlgorithm: 'Ed25519', requiredAttestations: ['recovery','trustedLeader','independentObserver'], independentStateObservation: true, lockjawState: 'ENGAGED', allowedTransition: { from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED' } }
     }));
     await assert.rejects(() => verifyInventory(root), /Invalid or duplicate/);
   } finally { await rm(root, { recursive: true, force: true }); }
