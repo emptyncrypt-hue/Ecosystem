@@ -21,7 +21,7 @@ test('ingest endpoint authenticates, validates, and forwards only normalized all
  const res=await handleTelemetryRequest(req,env,{async fetchImpl(url,options){call={url,options};return new Response(null,{status:200});}});
  assert.equal(res.status,202);
  assert.deepEqual(await res.json(),{accepted:1,dataset:'dunesub_events'});
- assert.equal(call.url,'https://api.axiom.co/v1/ingest/dunesub_events');
+ assert.equal(call.url,'https://edge.example.axiom.co/v1/ingest/dunesub_events');
  assert.equal(call.options.headers.authorization,'Bearer '+env.AXIOM_INGEST_TOKEN);
  const forwarded=JSON.parse(call.options.body)[0];
  assert.deepEqual(forwarded,{_time:event._time,service:'dunesub',environment:'staging',source:'cloudflare-worker',event:'request',route:'/services',status:200,duration_ms:18});
