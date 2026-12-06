@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { verifyInventory } from './verify-inventory.mjs';
@@ -9,7 +9,12 @@ const fail = message => { throw new Error(message); };
 const safeCollection = value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value);
 const documentId = value => sha256(Buffer.from(value));
 
-function validateStateObservation(observation, expected, subject) {
+const OBSERVATION_DOMAIN = 'GACC-GATE-04-STATE-OBSERVATION-V1';
+const observationBytes = observation => Buffer.from(OBSERVATION_DOMAIN + '\\n' + JSON.stringify(Object.fromEntries(
+  ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
+)));
+
+function validateStateObservation(observation, expected, subject, trustedKeys) {
   if (!observation || observation.status !== 'verified' || observation.independentlyObserved !== true) {
     fail('An independently observed state-transition result is required; acceptance remains NO-GO.');
   }
@@ -27,6 +32,21 @@ function validateStateObservation(observation, expected, subject) {
   if (!Number.isFinite(observedAt) || observedAt > Date.now() + 30000) fail('Independent state observation timestamp is invalid.');
   if (subject.transition?.from !== observation.from || subject.transition?.to !== observation.to) {
     fail('Signed transition claim differs from independently observed state.');
+  }
+  const observer = trustedKeys?.independentObserver;
+  if (!observer || observation.keyId !== observer.keyId || typeof observer.publicKeyPem !== 'string') {
+    fail('Independent state observer key ID is not in the trusted registry.');
+  }
+  let publicKey;
+  try { publicKey = createPublicKey(observer.publicKeyPem); }
+  catch { fail('Independent state observer public key is invalid.'); }
+  if (publicKey.asymmetricKeyType !== 'ed25519') fail('Independent state observer must use Ed25519.');
+  if (typeof observation.signature !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(observation.signature)) {
+    fail('Independent state observation signature is missing or malformed.');
+  }
+  const signature = Buffer.from(observation.signature, 'base64');
+  if (signature.length !== 64 || !verifySignature(null, observationBytes(observation), publicKey, signature)) {
+    fail('Independent state observation signature is invalid.');
   }
   return Object.freeze({ ...observation });
 }
@@ -113,7 +133,7 @@ export async function verifyGate04Acceptance({
     expected: { ...expected },
     signedSubject: { ...receipt.subject }
   });
-  const stateTransitionObservation = validateStateObservation(observation, expected, receipt.subject);
+  const stateTransitionObservation = validateStateObservation(observation, expected, receipt.subject, trustedKeys);
   const verifiedReceipt = { ...receipt, stateTransitionObservation };
   return persistVerifiedEvidence({
     firestore, receipt: verifiedReceipt, nonceCollection, evidenceCollection
