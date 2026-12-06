@@ -17,22 +17,6 @@ npm run validate:payload -- --bundle dist/ecosystem-sync.json
 
 `npm run check` runs the tests, validates payloads, verifies the canonical `inventory/repository.json` SHA-256 pins and five fail-closed acceptance gates, and scans working-tree text files for known credential patterns. `npm run verify:identity -- --build-digest SHA256 --receipts evidence/gate-receipts.json` additionally requires five signed Ed25519 gate receipts and `GACC_TRUSTED_ED25519_PUBLIC_KEY`; missing or invalid evidence fails closed. The generated synchronization bundle contains sorted source paths, byte counts, SHA-256 hashes, and the configured destination.
 
-## Standardize JSON email fields
-
-The canonicalization utility applies these recursive JSON transformations:
-
-- `email_kid` → `email`, preserving the original value.
-- `bemail_kid` → property removal (the property is omitted, not set to `null`).
-- If an object contains both `email` and `email_kid`, the operation fails closed rather than silently overwriting either value.
-
-It processes nested objects and arrays without mutating the input. Run it as a JSON stdin/stdout filter:
-
-```sh
-cat payload.json | npm run standardize:email-fields > payload.standardized.json
-```
-
-The command does not overwrite the input file. Review the generated output before replacing any production payload.
-
 ## Synchronize source files
 
 The default operation writes a local bundle. Destination and size limits are configured in [gateway-policies.json](config/gateway-policies.json).
