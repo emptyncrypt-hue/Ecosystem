@@ -74,7 +74,7 @@
     "test/aeo.test.ts": "47ef0d0449bc3b55b85b6c644a3ab29c3037320526ae93992913fd7630cac140",
     "test/analytics.test.ts": "04b6aa7d45245571a6433a1de939c6a2411398b6adda899ecbce536006f1d242",
     "test/citations.test.ts": "c795f9c54f4820eea65b629285a1780a0f1e3a67b4f8ce83e030f67743ad9a9a",
-    "test/crawl.test.ts": "33a5fe21b04fa570af8b12dc7a51a338d1bcc0e55852f8ea3db9cfad0600738b",
+    "test/crawl.test.ts": "41eab21da33e12a9ba52b6c0c563a73353bf1f5212e682df4c0294f3d7b71657",
     "test/findings.test.ts": "cef80affb6a487c62fab90c14fd60838aab0bd8a23e4670086c93af3782a6e20",
     "test/propose.test.ts": "339919357a013ac5ccf392915adb4818d9e55f773707cc4a049069d5b41aafcf",
     "test/rules.test.ts": "61801c6a336b55369b73c9733ba81217047b7e75fc3a65eaec8e3c06436051d6",
