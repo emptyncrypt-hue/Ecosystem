@@ -193,8 +193,20 @@ async function canonicalSitemap(origin, signal) {
   const input = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   // Rewriting existing <loc> values does not invent pages or broaden crawler
   // trust. Unknown domains, query structure and all non-location XML survive.
-  const output = input.replace(/(<loc\s*>)([^<]*)(<\/loc\s*>)/g,
+  let output = input.replace(/(<loc\s*>)([^<]*)(<\/loc\s*>)/g,
     (_, open, value, close) => open + canonicalLocation(value) + close);
+  // These pages are owned by this edge Worker, so include them in a standard
+  // urlset sitemap even when the upstream CMS has no corresponding pages.
+  if (/<urlset\b[^>]*>/i.test(output)) {
+    const existing = new Set([...output.matchAll(/<loc\s*>([^<]*)<\/loc\s*>/gi)].map(match => match[1].trim()));
+    const pages = ['/', '/about', '/services', '/gallery', '/donate'];
+    const missing = pages.map(path => path === '/' ? CANONICAL_HOME : 'https://www.dunesub.de' + path)
+      .filter(url => !existing.has(url));
+    if (missing.length) {
+      const entries = missing.map(url => `<url><loc>${url}</loc></url>`).join('');
+      output = output.replace(/<\/urlset\s*>/i, entries + '</urlset>');
+    }
+  }
   if (output === input) return origin;
   if (new TextEncoder().encode(output).byteLength > MAX_HTML_BYTES) throw new Error('Sitemap output exceeds limit');
   return replacement(origin, output);
