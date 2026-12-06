@@ -28,6 +28,15 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
   if (!proofBytes.length || sha256(proofBytes) !== record.proofSha256) {
     fail('Gate-04 evidence record does not contain the exact proof bytes.');
   }
+  const subject = record.receipt.subject;
+  if (!subject || subject.incidentId !== record.incidentId || subject.deviceId !== record.deviceId ||
+      subject.buildDigest !== record.buildDigest || subject.nonce !== record.nonce ||
+      subject.manifestDigest !== record.manifestDigest || record.receipt.decision !== record.decision ||
+      record.receipt.signerKeyIds?.recovery !== record.signerKeyIds?.recovery ||
+      record.receipt.signerKeyIds?.trustedLeader !== record.signerKeyIds?.trustedLeader ||
+      record.receipt.signerKeyIds?.independentObserver !== record.signerKeyIds?.independentObserver) {
+    fail('Gate-04 receipt subject or signer bindings differ from the evidence record.');
+  }
   const observation = record.stateTransitionObservation;
   if (!observation || observation.status !== 'verified' || observation.independentlyObserved !== true ||
       observation.incidentId !== record.incidentId || observation.deviceId !== record.deviceId ||
@@ -50,6 +59,8 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
   const observationPayload = Buffer.from('GACC-GATE-04-STATE-OBSERVATION-V1\n' + JSON.stringify(Object.fromEntries(
     ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
   )));
+  const observedAt = Date.parse(observation.observedAt);
+  if (!Number.isFinite(observedAt) || observedAt > Date.now() + 30000) fail('Gate-04 observer timestamp is invalid.');
   const observationSignature = Buffer.from(observation.signature ?? '', 'base64');
   if (observationSignature.length !== 64 || !verifySignature(null, observationPayload, observerKey, observationSignature)) {
     fail('Gate-04 independent state-observation signature is invalid.');
