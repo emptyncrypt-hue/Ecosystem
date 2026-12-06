@@ -3,15 +3,69 @@
   "signatureAlgorithm": "Ed25519",
   "trustedPublicKeyEnv": "GACC_TRUSTED_ED25519_PUBLIC_KEY",
   "receiptSchema": {
-    "required": ["schemaVersion","gateId","status","subjectSha256","issuedAt","expiresAt","buildDigest","signature"],
-    "signedFields": ["schemaVersion","gateId","status","subjectSha256","issuedAt","expiresAt","buildDigest"]
+    "required": [
+      "schemaVersion",
+      "gateId",
+      "status",
+      "subjectSha256",
+      "issuedAt",
+      "expiresAt",
+      "buildDigest",
+      "signature"
+    ],
+    "signedFields": [
+      "schemaVersion",
+      "gateId",
+      "status",
+      "subjectSha256",
+      "issuedAt",
+      "expiresAt",
+      "buildDigest"
+    ]
   },
   "gates": [
-    {"id":"manifest-integrity","required":true,"acceptance":"All inventory artifacts match their pinned SHA-256 digests."},
-    {"id":"provenance-signature","required":true,"acceptance":"A trusted Ed25519 signature binds evidence to the exact source digest."},
-    {"id":"build-identity","required":true,"acceptance":"Evidence build digest matches the candidate build."},
-    {"id":"security-verification","required":true,"acceptance":"Required security and tamper/schema tests pass."},
-    {"id":"deployment-readiness","required":true,"acceptance":"Target environment and deployment prerequisites are independently verified."}
+    {
+      "id": "manifest-integrity",
+      "required": true,
+      "acceptance": "All inventory artifacts match their pinned SHA-256 digests."
+    },
+    {
+      "id": "provenance-signature",
+      "required": true,
+      "acceptance": "A trusted Ed25519 signature binds evidence to the exact source digest."
+    },
+    {
+      "id": "build-identity",
+      "required": true,
+      "acceptance": "Evidence build digest matches the candidate build."
+    },
+    {
+      "id": "security-verification",
+      "required": true,
+      "acceptance": "Required security and tamper/schema tests pass."
+    },
+    {
+      "id": "deployment-readiness",
+      "required": true,
+      "acceptance": "Target environment and deployment prerequisites are independently verified."
+    }
   ],
-  "policy": "Fail closed: missing, invalid, expired, unsigned, or non-passing evidence blocks acceptance."
+  "policy": "Fail closed: missing, invalid, expired, unsigned, or non-passing evidence blocks acceptance.",
+  "gate04": {
+    "id": "GACC-GATE-04",
+    "required": true,
+    "signatureAlgorithm": "Ed25519",
+    "requiredAttestations": [
+      "recovery",
+      "trustedLeader",
+      "independentObserver"
+    ],
+    "independentStateObservation": true,
+    "lockjawState": "ENGAGED",
+    "allowedTransition": {
+      "from": "LOCKJAW_ENGAGED",
+      "to": "RECOVERY_VERIFIED_LOCKJAW_ENGAGED"
+    },
+    "acceptance": "A verified recovery proof is bound to incident, device, immutable build, nonce and canonical inventory; three distinct trusted Ed25519 roles attest; an independent authoritative observer verifies the actual state transition; Firestore atomically stores the evidence and replay tombstone."
+  }
 }
