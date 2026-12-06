@@ -414,7 +414,8 @@ test('all homepage aliases render the approved platform and consult only the can
     assert.ok(html.includes('pinned source, provenance checks'));
     assert.ok(!html.includes('Original body'));
     assert.ok(!html.includes('Your Site Title'));
-    assert.ok(!html.includes('<script'));
+    assert.ok(html.includes('<script src="/__dunesub/telemetry-broadcast.js" defer></script>'));
+    assert.ok(!html.includes('<script>'), 'homepage must not add inline JavaScript');
     assert.ok(!html.includes('<style'));
     assert.ok(!/TPM|PKCS|enclave|immutable request tracing/i.test(html));
     assert.deepEqual(f.keys, [['override:/', { cacheTtl: 300 }]]);

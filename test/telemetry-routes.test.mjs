@@ -106,9 +106,24 @@ test('homepage navigation links to all integration pages',()=>{
 test('edge handler routes public pages and telemetry without contacting Squarespace',async()=>{
  let originCalls=0;
  const deps={fetchImpl(){originCalls++;throw new Error('unexpected origin fetch');}};
- const page=await handleRequest(new Request('https://www.dunesub.de/services'),{},deps);
- assert.equal(page.status,200);assert.ok((await page.text()).includes('Services, measured from the stream.'));
+ for(const path of ['/about','/services','/gallery','/donate']){
+  const page=await handleRequest(new Request('https://www.dunesub.de'+path),{},deps);
+  assert.equal(page.status,200);
+  const html=await page.text();
+  assert.ok(html.includes('Live ecosystem telemetry'),path);
+  assert.ok(html.includes('src="/__dunesub/telemetry-broadcast.js"'),path);
+ }
  const api=await handleRequest(new Request('https://www.dunesub.de/api/telemetry/events'),{},deps);
  assert.equal(api.status,503);assert.equal((await api.json()).status,'unconfigured');
+ const homepage=await handleRequest(new Request('https://www.dunesub.de/'),{
+  SEO_OVERRIDES:{async get(){return null;}}
+ },{async fetchImpl(){return new Response('<!doctype html><html><head><title>Origin</title></head><body><main>Origin homepage</main></body></html>',{headers:{'content-type':'text/html'}});}});
+ const homeHtml=await homepage.text();
+ assert.equal(homepage.status,200);
+ assert.ok(homeHtml.includes('Live ecosystem telemetry'));
+ assert.ok(homeHtml.includes('src="/__dunesub/telemetry-broadcast.js"'));
+ const asset=await handleRequest(new Request('https://www.dunesub.de/__dunesub/telemetry-broadcast.js'),{},deps);
+ assert.equal(asset.status,200);assert.match(asset.headers.get('content-type'),/javascript/);
+ assert.ok((await asset.text()).includes("new EventSource('/api/telemetry/stream')"));
  assert.equal(originCalls,0);
 });
