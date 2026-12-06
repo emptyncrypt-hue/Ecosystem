@@ -1,6 +1,16 @@
 name: Deploy DuneSub SEO agent
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/seo-agent/src/crawl.ts'
+      - 'services/seo-agent/env.d.ts'
+      - 'services/seo-agent/test/crawl.test.ts'
+      - 'scripts/seo-agent.mjs'
+      - 'config/seo-agent.json'
+      - 'test/seo-deployment.test.mjs'
+      - '.github/workflows/deploy-seo-agent.yml'
   workflow_dispatch:
 
 permissions:
@@ -43,3 +53,62 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
         run: npm run seo:status
+      - name: Verify public homepage and fresh edge-delivery crawl
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
+        run: |
+          set -euo pipefail
+          CONTROL_URL='https://dunesub-seo-agent.plamen-r-mihaylov.workers.dev'
+          EXPECTED_TITLE='DuneSub Ecosystem | Policy Tools & SEO Automation'
+          EXPECTED_DESCRIPTION='DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.'
+          HOME_FILE="$RUNNER_TEMP/dunesub-homepage.html"
+          curl --fail --silent --show-error --location --max-time 30 'https://www.dunesub.de/' -o "$HOME_FILE"
+          grep -Fq '<title>DuneSub Ecosystem | Policy Tools &amp; SEO Automation</title>' "$HOME_FILE"
+          grep -Fq "<meta name=\"description\" content=\"$EXPECTED_DESCRIPTION\">" "$HOME_FILE"
+          grep -Fq 'property="og:image"' "$HOME_FILE"
+          curl --fail --silent --show-error --location --max-time 30 \\
+            'https://www.dunesub.de/__dunesub/social/ad01c8e2e113fba86ca3901e6bc019601716c50fe091f788b7c6699ce744ffbc.png' \\
+            -o "$RUNNER_TEMP/dunesub-social.png"
+
+          started=false
+          before_id=0
+          for attempt in $(seq 1 60); do
+            current="$(curl --fail --silent --show-error --max-time 20 -H "Authorization: Bearer $AGENT_TOKEN" "$CONTROL_URL/status")"
+            if [[ "$(jq -r '.running' <<<"$current")" == 'false' ]]; then
+              before_id="$(jq -r '.lastRun.id // 0' <<<"$current")"
+              code="$(curl --silent --show-error --max-time 20 -o "$RUNNER_TEMP/crawl-start.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $AGENT_TOKEN" "$CONTROL_URL/run")"
+              if [[ "$code" == '202' ]]; then started=true; break; fi
+            fi
+            sleep 5
+          done
+          if [[ "$started" != 'true' ]]; then echo 'Could not start a fresh SEO crawl.'; exit 1; fi
+
+          completed=false
+          for attempt in $(seq 1 180); do
+            current="$(curl --fail --silent --show-error --max-time 20 -H "Authorization: Bearer $AGENT_TOKEN" "$CONTROL_URL/status")"
+            current_id="$(jq -r '.lastRun.id // 0' <<<"$current")"
+            running="$(jq -r '.running' <<<"$current")"
+            if [[ "$running" == 'false' && "$current_id" -gt "$before_id" ]]; then
+              jq -e '.lastRun.ok == 1 and .lastRun.pipeline_done == 1' <<<"$current" >/dev/null
+              completed=true
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$completed" != 'true' ]]; then echo 'Fresh SEO crawl did not complete successfully.'; exit 1; fi
+
+          SQL="SELECT title, description, canonical, og_image, status FROM page_snapshots WHERE run_id = (SELECT MAX(id) FROM crawl_runs) AND path = '/' LIMIT 1"
+          D1_RESULT="$(curl --fail --silent --show-error --max-time 30 \\
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
+            -H 'Content-Type: application/json' \\
+            --data "$(jq -nc --arg sql "$SQL" '{sql:$sql}')" \\
+            'https://api.cloudflare.com/client/v4/accounts/c01bd8dd02ec6b1dd3a05ea21649d1b8/d1/database/7a979b0a-4b0c-43e8-a286-1fc39ab2a979/query')"
+          jq -e --arg title "$EXPECTED_TITLE" --arg description "$EXPECTED_DESCRIPTION" '
+            .success == true and
+            .result[0].results[0].title == $title and
+            .result[0].results[0].description == $description and
+            .result[0].results[0].canonical == "https://www.dunesub.de/" and
+            .result[0].results[0].og_image != null and
+            .result[0].results[0].status == 200
+          ' <<<"$D1_RESULT" >/dev/null
