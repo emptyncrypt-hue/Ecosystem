@@ -9,10 +9,11 @@ function configuration(env) {
   const domain = env.AXIOM_DOMAIN || 'https://api.axiom.co';
   let parsed;
   try { parsed = new URL(domain); } catch { return null; }
+  const token = env.AXIOM_QUERY_TOKEN;
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash ||
-      parsed.pathname !== '/' || !env.AXIOM_QUERY_TOKEN ||
+      parsed.pathname !== '/' || typeof token !== 'string' || !token.trim() || token.trim() !== token || /[\\r\\n]/.test(token) ||
       typeof env.AXIOM_EVENTS_DATASET !== 'string' || !DATASET_PATTERN.test(env.AXIOM_EVENTS_DATASET)) return null;
-  return { domain: parsed.origin, token: env.AXIOM_QUERY_TOKEN, dataset: env.AXIOM_EVENTS_DATASET };
+  return { domain: parsed.origin, token, dataset: env.AXIOM_EVENTS_DATASET };
 }
 
 function safeText(value, max = 160) {
