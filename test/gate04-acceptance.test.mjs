@@ -61,19 +61,29 @@ async function fixture() {
   return {
     proofBytes: Buffer.from(JSON.stringify({ subject, attestations })),
     expected: { incidentId: subject.incidentId, deviceId: subject.deviceId, buildDigest: subject.buildDigest, nonce: subject.nonce, manifestDigest: subject.manifestDigest },
-    trustedKeys
+    trustedKeys, pairs
   };
 }
 
-function independentObservation(expected) {
-  return async () => ({
-    status: 'verified', independentlyObserved: true,
-    incidentId: expected.incidentId, deviceId: expected.deviceId,
-    buildDigest: expected.buildDigest, nonce: expected.nonce,
-    from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
-    sourceId: 'independent-state-observer/fixture',
-    observedAt: new Date().toISOString(), evidenceSha256: 'c'.repeat(64)
-  });
+const observationBytes = observation => Buffer.from(
+  'GACC-GATE-04-STATE-OBSERVATION-V1\\n' + JSON.stringify(Object.fromEntries(
+    ['status','independentlyObserved','incidentId','deviceId','buildDigest','nonce','from','to','sourceId','observedAt','evidenceSha256','keyId'].map(key => [key, observation[key]])
+  ))
+);
+
+function independentObservation(expected, privateKey, keyId) {
+  return async () => {
+    const observation = {
+      status: 'verified', independentlyObserved: true,
+      incidentId: expected.incidentId, deviceId: expected.deviceId,
+      buildDigest: expected.buildDigest, nonce: expected.nonce,
+      from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
+      sourceId: 'independent-state-observer/fixture',
+      observedAt: new Date().toISOString(), evidenceSha256: 'c'.repeat(64), keyId
+    };
+    observation.signature = sign(null, observationBytes(observation), privateKey).toString('base64');
+    return observation;
+  };
 }
 
 test('does not export a persistence bypass', () => {
@@ -85,7 +95,7 @@ test('verifies proof and independent state observation before atomic evidence pe
   const firestore = new FakeFirestore();
   const result = await gate04.verifyGate04Acceptance({
     root: process.cwd(), ...f, firestore,
-    stateTransitionVerifier: independentObservation(f.expected)
+    stateTransitionVerifier: independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId)
   });
   assert.equal(result.status, 'pass');
   assert.equal(result.evidencePersisted, true);
@@ -106,7 +116,7 @@ test('rejects missing independent state observer before any Firestore write', as
 test('rejects mismatched observed transition before any Firestore write', async () => {
   const f = await fixture();
   const firestore = new FakeFirestore();
-  const verifier = async () => ({ ...(await independentObservation(f.expected)()), to: 'LOCKJAW_DISENGAGED' });
+  const verifier = async () => ({ ...(await independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId)()), to: 'LOCKJAW_DISENGAGED' });
   await assert.rejects(() => gate04.verifyGate04Acceptance({ root: process.cwd(), ...f, firestore, stateTransitionVerifier: verifier }), /does not match the permitted transition/);
   assert.equal(firestore.docs.size, 0);
 });
@@ -117,7 +127,7 @@ test('rejects mismatched manifest before any Firestore write', async () => {
   const firestore = new FakeFirestore();
   await assert.rejects(() => gate04.verifyGate04Acceptance({
     root: process.cwd(), ...f, firestore,
-    stateTransitionVerifier: independentObservation(f.expected)
+    stateTransitionVerifier: independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId)
   }), /does not match the verified canonical repository inventory/);
   assert.equal(firestore.docs.size, 0);
 });
@@ -125,7 +135,7 @@ test('rejects mismatched manifest before any Firestore write', async () => {
 test('rejects replay and concurrent duplicate submissions', async () => {
   const f = await fixture();
   const firestore = new FakeFirestore();
-  const args = { root: process.cwd(), ...f, firestore, stateTransitionVerifier: independentObservation(f.expected) };
+  const args = { root: process.cwd(), ...f, firestore, stateTransitionVerifier: independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId) };
   await gate04.verifyGate04Acceptance(args);
   await assert.rejects(() => gate04.verifyGate04Acceptance(args), /already been consumed/);
   assert.equal(firestore.docs.size, 2);
@@ -135,6 +145,6 @@ test('fails closed when authenticated Firestore is unavailable', async () => {
   const f = await fixture();
   await assert.rejects(() => gate04.verifyGate04Acceptance({
     root: process.cwd(), ...f,
-    stateTransitionVerifier: independentObservation(f.expected)
+    stateTransitionVerifier: independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId)
   }), /Authenticated Firestore client is required/);
 });
