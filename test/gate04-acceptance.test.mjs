@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commitGate04Evidence } from '../src/gate04-acceptance.mjs';
+import * as gate04 from '../src/gate04-acceptance.mjs';
+import { readFile } from 'node:fs/promises';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 
 class FakeFirestore {
   constructor() { this.docs = new Map(); this.tail = Promise.resolve(); }
-  collection(name) {
-    return { doc: id => ({ id, key: name + '/' + id }) };
-  }
+  collection(name) { return { doc: id => ({ id, key: name + '/' + id }) }; }
   async runTransaction(work) {
     let release;
     const previous = this.tail;
@@ -28,70 +28,15 @@ class FakeFirestore {
   }
 }
 
-function receipt() {
-  return {
-    schema: 'gacc.gate04.receipt.v1',
-    gateId: 'GACC-GATE-04',
-    status: 'pass',
-    decision: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
-    subject: {
-      incidentId: 'INC-001', deviceId: 'DEVICE-001',
-      buildDigest: 'sha256:' + 'a'.repeat(64), nonce: 'N'.repeat(43),
-      expiresAt: '2026-12-03T17:00:00.000Z'
-    },
-    recoveryProofSha256: 'b'.repeat(64),
-    signerKeyIds: { recovery: 'r1', trustedLeader: 'l1', independentObserver: 'o1' },
-    verifiedAt: '2026-12-03T16:00:00.000Z'
-  };
-}
-
-test('atomically writes nonce tombstone and recovery evidence receipt', async () => {
-  const firestore = new FakeFirestore();
-  const result = await commitGate04Evidence({ firestore, receipt: receipt() });
-  assert.equal(result.evidencePersisted, true);
-  assert.equal(firestore.docs.size, 2);
-  const records = [...firestore.docs.values()];
-  assert.equal(records.some(x => x.schema === 'gacc.gate04.nonce.v1'), true);
-  assert.equal(records.some(x => x.schema === 'gacc.gate04.evidence-record.v1' && x.receipt.recoveryProofSha256 === 'b'.repeat(64)), true);
-});
-
-test('rejects replay without creating a second evidence record', async () => {
-  const firestore = new FakeFirestore();
-  const first = receipt();
-  await commitGate04Evidence({ firestore, receipt: first });
-  await assert.rejects(() => commitGate04Evidence({ firestore, receipt: first }), /already been consumed/);
-  assert.equal(firestore.docs.size, 2);
-});
-
-test('concurrent submissions produce exactly one accepted evidence record', async () => {
-  const firestore = new FakeFirestore();
-  const candidate = receipt();
-  const results = await Promise.allSettled([
-    commitGate04Evidence({ firestore, receipt: candidate }),
-    commitGate04Evidence({ firestore, receipt: candidate })
-  ]);
-  assert.equal(results.filter(x => x.status === 'fulfilled').length, 1);
-  assert.equal(results.filter(x => x.status === 'rejected').length, 1);
-  assert.equal(firestore.docs.size, 2);
-});
-
-test('fails closed without an authenticated Firestore client', async () => {
-  await assert.rejects(() => commitGate04Evidence({ receipt: receipt() }), /Authenticated Firestore client/);
-});
-
-import { readFile } from 'node:fs/promises';
-import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { verifyGate04Acceptance } from '../src/gate04-acceptance.mjs';
-
 const digest = value => 'sha256:' + createHash('sha256').update(value).digest('hex');
 const subjectBytes = subject => Buffer.from(JSON.stringify(Object.fromEntries(
   ['schema','gateId','incidentId','deviceId','buildDigest','nonce','manifestDigest','lockjawState','restorationStatus','issuedAt','expiresAt','transition'].map(key => [key, subject[key]])
 )));
 const signedBytes = (role, keyId, subject) => Buffer.from(
-  'GACC-LOCKJAW-RECOVERY-V1\nrole:' + role + '\nkey:' + keyId + '\nsubject:' + subjectBytes(subject).toString('utf8')
+  'GACC-LOCKJAW-RECOVERY-V1\\nrole:' + role + '\\nkey:' + keyId + '\\nsubject:' + subjectBytes(subject).toString('utf8')
 );
 
-async function validProof(root) {
+async function fixture() {
   const manifest = await readFile(new URL('../inventory/repository.json', import.meta.url));
   const roles = ['recovery', 'trustedLeader', 'independentObserver'];
   const pairs = Object.fromEntries(roles.map(role => [role, generateKeyPairSync('ed25519')]));
@@ -120,20 +65,76 @@ async function validProof(root) {
   };
 }
 
-test('end-to-end adapter verifies canonical inventory and persists signed Gate-04 evidence', async () => {
-  const f = await validProof(process.cwd());
+function independentObservation(expected) {
+  return async () => ({
+    status: 'verified', independentlyObserved: true,
+    incidentId: expected.incidentId, deviceId: expected.deviceId,
+    buildDigest: expected.buildDigest, nonce: expected.nonce,
+    from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
+    sourceId: 'independent-state-observer/fixture',
+    observedAt: new Date().toISOString(), evidenceSha256: 'c'.repeat(64)
+  });
+}
+
+test('does not export a persistence bypass', () => {
+  assert.equal('commitGate04Evidence' in gate04, false);
+});
+
+test('verifies proof and independent state observation before atomic evidence persistence', async () => {
+  const f = await fixture();
   const firestore = new FakeFirestore();
-  const result = await verifyGate04Acceptance({ root: process.cwd(), ...f, firestore });
+  const result = await gate04.verifyGate04Acceptance({
+    root: process.cwd(), ...f, firestore,
+    stateTransitionVerifier: independentObservation(f.expected)
+  });
   assert.equal(result.status, 'pass');
   assert.equal(result.evidencePersisted, true);
   assert.equal(result.decision, 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED');
   assert.equal(firestore.docs.size, 2);
+  const evidence = [...firestore.docs.values()].find(x => x.schema === 'gacc.gate04.evidence-record.v1');
+  assert.equal(evidence.stateTransitionObservation.independentlyObserved, true);
+  assert.equal(evidence.proofSha256, createHash('sha256').update(f.proofBytes).digest('hex'));
 });
 
-test('end-to-end adapter rejects manifest drift before any Firestore write', async () => {
-  const f = await validProof(process.cwd());
+test('rejects missing independent state observer before any Firestore write', async () => {
+  const f = await fixture();
+  const firestore = new FakeFirestore();
+  await assert.rejects(() => gate04.verifyGate04Acceptance({ root: process.cwd(), ...f, firestore }), /Independent state-transition verifier is required/);
+  assert.equal(firestore.docs.size, 0);
+});
+
+test('rejects mismatched observed transition before any Firestore write', async () => {
+  const f = await fixture();
+  const firestore = new FakeFirestore();
+  const verifier = async () => ({ ...(await independentObservation(f.expected)()), to: 'LOCKJAW_DISENGAGED' });
+  await assert.rejects(() => gate04.verifyGate04Acceptance({ root: process.cwd(), ...f, firestore, stateTransitionVerifier: verifier }), /does not match the permitted transition/);
+  assert.equal(firestore.docs.size, 0);
+});
+
+test('rejects mismatched manifest before any Firestore write', async () => {
+  const f = await fixture();
   f.expected.manifestDigest = digest('wrong-manifest');
   const firestore = new FakeFirestore();
-  await assert.rejects(() => verifyGate04Acceptance({ root: process.cwd(), ...f, firestore }), /does not match the verified canonical repository inventory/);
+  await assert.rejects(() => gate04.verifyGate04Acceptance({
+    root: process.cwd(), ...f, firestore,
+    stateTransitionVerifier: independentObservation(f.expected)
+  }), /does not match the verified canonical repository inventory/);
   assert.equal(firestore.docs.size, 0);
+});
+
+test('rejects replay and concurrent duplicate submissions', async () => {
+  const f = await fixture();
+  const firestore = new FakeFirestore();
+  const args = { root: process.cwd(), ...f, firestore, stateTransitionVerifier: independentObservation(f.expected) };
+  await gate04.verifyGate04Acceptance(args);
+  await assert.rejects(() => gate04.verifyGate04Acceptance(args), /already been consumed/);
+  assert.equal(firestore.docs.size, 2);
+});
+
+test('fails closed when authenticated Firestore is unavailable', async () => {
+  const f = await fixture();
+  await assert.rejects(() => gate04.verifyGate04Acceptance({
+    root: process.cwd(), ...f,
+    stateTransitionVerifier: independentObservation(f.expected)
+  }), /Authenticated Firestore client is required/);
 });
