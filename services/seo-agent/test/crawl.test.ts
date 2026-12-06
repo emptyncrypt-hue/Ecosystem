@@ -205,6 +205,50 @@ describe('runCrawl sitemap aliases', () => {
   });
 
   it('snapshots edge-delivered homepage metadata through the injector service binding', async () => {
+    // Vitest runs in Node, where the Workers HTMLRewriter global is absent.
+    // This small selector fixture exercises the crawl's extraction callbacks.
+    vi.stubGlobal('HTMLRewriter', class {
+      handlers: Array<{ selector: string; handler: any }> = [];
+      on(selector: string, handler: any) { this.handlers.push({ selector, handler }); return this; }
+      transform(response: Response) {
+        const handlers = this.handlers;
+        const stream = new ReadableStream({
+          async start(controller) {
+            try {
+              const html = await response.text();
+              const head = html.match(/<head\\b[^>]*>([\\s\\S]*?)<\\/head>/i)?.[1] ?? '';
+              const attr = (tag: string, name: string) => {
+                const match = tag.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*(?:"([^"]*)"|\\\\'([^\\\\']*)\\\\'|([^\\\\s>]+))', 'i'));
+                return match?.[1] ?? match?.[2] ?? match?.[3] ?? null;
+              };
+              for (const { selector, handler } of handlers) {
+                if (selector === 'head > title') {
+                  const match = head.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
+                  if (match) handler.text?.({ text: match[1].replace(/&amp;/g, '&') });
+                } else if (selector === 'script[type="application/ld+json"]') {
+                  for (const match of head.matchAll(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)) handler.text?.({ text: match[1] });
+                } else {
+                  const tags = head.match(/<(?:meta|link)\\b[^>]*>/gi) ?? [];
+                  for (const tag of tags) {
+                    const matches = selector === 'link[rel="canonical"]'
+                      ? tag.toLowerCase().startsWith('<link') && attr(tag, 'rel')?.toLowerCase() === 'canonical'
+                      : selector === 'meta[name="description"]' || selector === 'meta[name="robots"]'
+                        ? tag.toLowerCase().startsWith('<meta') && attr(tag, 'name')?.toLowerCase() === selector.slice(11, -2).replaceAll('"', '')
+                        : selector.startsWith('meta[property=')
+                          ? tag.toLowerCase().startsWith('<meta') && attr(tag, 'property')?.toLowerCase() === selector.slice(15, -2).replaceAll('"', '')
+                          : false;
+                    if (matches) handler.element?.({ getAttribute: (name: string) => attr(tag, name) });
+                  }
+                }
+              }
+              controller.enqueue(new TextEncoder().encode(html));
+              controller.close();
+            } catch (error) { controller.error(error); }
+          },
+        });
+        return new Response(stream, { status: response.status, headers: response.headers });
+      }
+    });
     const html = `<!doctype html><html><head>
       <title>DuneSub Ecosystem | Policy Tools &amp; SEO Automation</title>
       <meta name="description" content="DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.">
