@@ -8,11 +8,14 @@
 
 import {
   CANONICAL_HOME, PLATFORM_CSS, PLATFORM_CSS_PATH, SOCIAL_IMAGE,
-  SOCIAL_IMAGE_KEY, SOCIAL_IMAGE_PATH, renderPlatform,
+  SOCIAL_IMAGE_KEY, SOCIAL_IMAGE_PATH,
 } from './platform.mjs';
+import { handleTelemetryRequest } from './axiom-telemetry.mjs';
+import { renderSitePage } from './site-pages.mjs';
 
 const PUBLIC_HOSTS = new Set(['dunesub.de', 'www.dunesub.de']);
 const HOMEPAGE_PATHS = new Set(['/', '/home', '/home/']);
+const PUBLIC_ROUTE_PATHS = new Set(['/about', '/services', '/gallery', '/donate']);
 const PRIVATE_LLM_PATHS = new Set(['/llms.txt', '/llms-full.txt', '/internal/llms.txt']);
 const MAX_BOUNDARY_PATH_LENGTH = 8_192;
 const SQUARESPACE_ALIAS = 'sepia-carnation-yj5e.squarespace.com';
@@ -115,8 +118,8 @@ function hasOriginOnlyContext(request, url) {
   return false;
 }
 
-function isNormalHomepage(request, url) {
-  if (!HOMEPAGE_PATHS.has(url.pathname) || hasOriginOnlyContext(request, url)) return false;
+function isNormalSitePage(request, url) {
+  if (!(HOMEPAGE_PATHS.has(url.pathname) || PUBLIC_ROUTE_PATHS.has(url.pathname)) || hasOriginOnlyContext(request, url)) return false;
   const accept = request.headers.get('accept');
   return !accept || /(?:^|[,\s])(?:text\/html|\*\/\*)(?:[;,\s]|$)/i.test(accept);
 }
@@ -134,22 +137,35 @@ function hasPrivacyGate(origin, html) {
   return /<(?:body|form|main|div)\b[^>]*\b(?:id|class)\s*=\s*["'][^"']*(?:sqs-password|password-page|site-password)/i.test(html);
 }
 
-function canonicalLinkHeader(origin) {
+function canonicalLinkHeader(origin, canonical = CANONICAL_HOME) {
   // Preserve preload and other relations while replacing a prior canonical.
   const entries = (origin.headers.get('link') || '').split(/,(?=\s*<)/)
     .filter(value => value.trim() && !/;\s*rel\s*=\s*(?:["'][^"']*\bcanonical\b[^"']*["']|canonical\b)/i.test(value));
-  return [...entries, `<${CANONICAL_HOME}>; rel="canonical"`].join(', ');
+  return [...entries, `<${canonical}>; rel="canonical"`].join(', ');
 }
 
 async function platformHomepage(origin, override, signal) {
   const bytes = await readBounded(origin.clone(), signal);
   const html = new TextDecoder().decode(bytes);
   if (hasPrivacyGate(origin, html)) return origin;
-  const body = renderPlatform(override ?? {});
+  const body = renderSitePage('/', override ?? {});
   if (new TextEncoder().encode(body).byteLength > MAX_HTML_BYTES) throw new Error('Platform output exceeds limit');
   return replacement(origin, body, {
     'content-type': 'text/html; charset=utf-8',
     link: canonicalLinkHeader(origin),
+  });
+}
+
+async function platformRoutePage(origin, path, signal) {
+  const bytes = await readBounded(origin.clone(), signal);
+  const html = new TextDecoder().decode(bytes);
+  if (hasPrivacyGate(origin, html)) return origin;
+  const body = renderSitePage(path);
+  if (!body || new TextEncoder().encode(body).byteLength > MAX_HTML_BYTES) throw new Error('Platform route output exceeds limit');
+  const canonical = `https://www.dunesub.de${path}`;
+  return replacement(origin, body, {
+    'content-type': 'text/html; charset=utf-8',
+    link: canonicalLinkHeader(origin, canonical),
   });
 }
 
@@ -278,6 +294,10 @@ export async function handleRequest(request, env, {
   // any origin fetch or public override/asset lookup can occur.
   if (isPrivateLlmsPath(url.pathname)) return privateLlmsNotFound(request);
 
+  // The telemetry API is read-only and uses only the server-side Axiom query credential.
+  const telemetry = await handleTelemetryRequest(request, env, { fetchImpl });
+  if (telemetry) return telemetry;
+
   // These two controlled public assets are independent of Squarespace content.
   // Other methods and paths still reach the origin exactly once.
   if (['GET', 'HEAD'].includes(request.method) && url.pathname === PLATFORM_CSS_PATH) {
@@ -294,11 +314,11 @@ export async function handleRequest(request, env, {
   // Fetch exactly once. Transport failures propagate rather than inventing a
   // successful page or repeating a potentially state-changing request.
   const readMethod = ['GET', 'HEAD'].includes(request.method);
-  const controlledHomepage = readMethod && isNormalHomepage(request, url);
+  const controlledSitePage = readMethod && isNormalSitePage(request, url);
   const controlledSitemap = readMethod && url.pathname === '/sitemap.xml' &&
     !hasOriginOnlyContext(request, url);
   let originRequest = request;
-  if (controlledHomepage || controlledSitemap) {
+  if (controlledSitePage || controlledSitemap) {
     // An unchanged Squarespace validator cannot validate a changed edge body.
     // Acquire the representation once so returning visitors see the new page.
     const headers = new Headers(request.headers);
@@ -313,7 +333,7 @@ export async function handleRequest(request, env, {
   const sitemap = url.pathname === '/sitemap.xml' && /^\s*(?:application|text)\/xml(?:\s*;|\s*$)/i.test(type);
   const html = /^\s*text\/html(?:\s*;|\s*$)/i.test(type);
   if (request.method === 'HEAD' && origin.ok && origin.status !== 206 && !origin.headers.has('content-range') &&
-      ((controlledHomepage && html) || (controlledSitemap && sitemap))) {
+      ((controlledSitePage && html) || (controlledSitemap && sitemap))) {
     // No body is fetched or invented for HEAD. Omit Squarespace's body-specific
     // validators and size because the corresponding edge GET can differ.
     return new Response(null, { status: origin.status, statusText: origin.statusText, headers: representationHeaders(origin) });
@@ -324,7 +344,7 @@ export async function handleRequest(request, env, {
       length > MAX_HTML_BYTES) return origin;
 
   // Never replace an editing, preview or alternate-format homepage response.
-  if (HOMEPAGE_PATHS.has(url.pathname) && !isNormalHomepage(request, url)) return origin;
+  if ((HOMEPAGE_PATHS.has(url.pathname) || PUBLIC_ROUTE_PATHS.has(url.pathname)) && !isNormalSitePage(request, url)) return origin;
   if (sitemap && !controlledSitemap) return origin;
   return bounded(async signal => {
     if (sitemap) return canonicalSitemap(origin, signal);
@@ -333,6 +353,7 @@ export async function handleRequest(request, env, {
     signal.throwIfAborted();
     const override = parseOverride(raw);
     if (homepage) return platformHomepage(origin, override, signal);
+    if (PUBLIC_ROUTE_PATHS.has(url.pathname)) return platformRoutePage(origin, url.pathname, signal);
     return override ? rewrite(origin, override, signal, makeRewriter) : origin;
   }, () => origin);
 }
