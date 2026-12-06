@@ -116,12 +116,13 @@ describe('parseSitemap', () => {
 describe('runCrawl sitemap aliases', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  function environment(aliases?: string, homepagePaths?: string): Env {
+  function environment(aliases?: string, homepagePaths?: string, injector?: Fetcher): Env {
     const statement = { bind: vi.fn().mockReturnThis(), run: vi.fn().mockResolvedValue({ success: true }) };
     return {
       SITE_URL: ORIGIN,
       SITEMAP_ORIGIN_ALIASES: aliases,
       HOMEPAGE_PATH_ALIASES: homepagePaths,
+      SEO_INJECTOR: injector,
       DB: { prepare: vi.fn(() => statement), batch: vi.fn().mockResolvedValue([]) },
     } as unknown as Env;
   }
@@ -201,6 +202,47 @@ describe('runCrawl sitemap aliases', () => {
     const result = await runCrawl(environment('https://legacy.example', '/home'), 46);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`${ORIGIN}/sitemap.xml`, `${ORIGIN}/`]);
     expect(result.snapshots.map((snapshot) => snapshot.path)).toEqual(['/']);
+  });
+
+  it('snapshots edge-delivered homepage metadata through the injector service binding', async () => {
+    const html = `<!doctype html><html><head>
+      <title>DuneSub Ecosystem | Policy Tools &amp; SEO Automation</title>
+      <meta name="description" content="DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.">
+      <link rel="canonical" href="https://www.dunesub.de/">
+      <meta property="og:image" content="https://www.dunesub.de/__dunesub/social/example.png">
+      <meta property="og:type" content="website">
+      <script type="application/ld+json">{"@type":"WebSite"}</script>
+    </head><body></body></html>`;
+    const originFetch = vi.fn(async (input: string) => {
+      if (input === `${ORIGIN}/sitemap.xml`) {
+        return new Response(`<urlset><url><loc>${ORIGIN}/</loc></url></urlset>`, {
+          headers: { 'content-type': 'application/xml' },
+        });
+      }
+      throw new Error(`Unexpected origin request: ${input}`);
+    });
+    const injectorFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe(`${ORIGIN}/`);
+      expect(new Headers(init?.headers).get('user-agent')).toContain('seo-agent/');
+      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    });
+    vi.stubGlobal('fetch', originFetch);
+    const env = environment(undefined, undefined, { fetch: injectorFetch } as unknown as Fetcher);
+
+    const result = await runCrawl(env, 47);
+    expect(originFetch.mock.calls.map(([url]) => url)).toEqual([`${ORIGIN}/sitemap.xml`]);
+    expect(injectorFetch).toHaveBeenCalledOnce();
+    expect(result.snapshots[0]).toMatchObject({
+      path: '/',
+      status: 200,
+      title: 'DuneSub Ecosystem | Policy Tools & SEO Automation',
+      description: 'DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.',
+      canonical: 'https://www.dunesub.de/',
+      ogImage: 'https://www.dunesub.de/__dunesub/social/example.png',
+      ogType: 'website',
+      jsonldTypes: ['WebSite'],
+      error: null,
+    });
   });
 });
 
