@@ -7,7 +7,7 @@
  */
 
 import { handleTelemetryRequest } from './telemetry.mjs';
-import { telemetryBroadcast, telemetryBroadcastScript } from './telemetry-broadcast.mjs';
+import { telemetryBroadcast, telemetryBroadcastScript, TELEMETRY_BROADCAST_JS } from './telemetry-broadcast.mjs';
 import { renderPublicRoute } from './public-routes.mjs';
 
 import {
@@ -288,6 +288,12 @@ export async function handleRequest(request, env, {
   }
 
   // Public product pages and the backend-only telemetry API are served at the edge.
+  if (url.pathname === '/__dunesub/telemetry-broadcast.js' && ['GET', 'HEAD'].includes(request.method)) {
+    return new Response(request.method === 'HEAD' ? null : TELEMETRY_BROADCAST_JS, { headers: {
+      'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300',
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
+    } });
+  }
   if (url.pathname.startsWith('/api/telemetry/')) return handleTelemetryRequest(request, env);
   if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
     const page = renderPublicRoute(url.pathname);
