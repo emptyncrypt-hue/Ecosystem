@@ -191,8 +191,8 @@ function canonicalLocation(value) {
 async function canonicalSitemap(origin, signal) {
   const bytes = await readBounded(origin.clone(), signal);
   const input = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  // Rewriting existing <loc> values does not invent pages or broaden crawler
-  // trust. Unknown domains, query structure and all non-location XML survive.
+  // Normalize existing locations and add only the public pages this Worker owns.
+  // Unknown domains, query structure and all non-location XML survive.
   let output = input.replace(/(<loc\s*>)([^<]*)(<\/loc\s*>)/g,
     (_, open, value, close) => open + canonicalLocation(value) + close);
   // These pages are owned by this edge Worker, so include them in a standard
