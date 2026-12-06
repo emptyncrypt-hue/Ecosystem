@@ -73,7 +73,7 @@ The website edge Worker exposes two read-only endpoints backed by the configured
 - `GET /api/telemetry/snapshot`: one bounded Axiom query; returns a sanitized event projection and explicit `ok`, `stale`, `empty`, `error`, or `unconfigured` state.
 - `GET /api/telemetry/stream`: server-sent events (SSE). The Worker queries the same fixed APL window every 15 seconds and closes the stream after 50 seconds so EventSource can reconnect. The browser never receives an Axiom credential.
 
-The query is fixed to the configured events dataset, a 15-minute window, descending event time, and at most 100 records. Only `_time`/timestamp, `service`, `environment`, `source`, `event`, `route`, `status`, and `duration_ms` are projected to the browser. Samples older than two minutes are marked stale. Missing configuration returns an explicit unavailable state; empty or failed queries never produce placeholder values.
+The query is fixed to the configured events dataset, a 15-minute window, descending event time, and at most 100 records. Gallery graph definitions are loaded from `services/seo-injector/src/dashboard-graphs.json`; only configured numeric fields present in returned records are plotted. Only `_time`/timestamp, `service`, `environment`, `source`, `event`, `route`, `status`, and `duration_ms` are projected to the browser. Samples older than two minutes are marked stale. Missing configuration returns an explicit unavailable state; empty or failed queries never produce placeholder values.
 
 Required edge Worker configuration:
 
