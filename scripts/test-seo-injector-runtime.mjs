@@ -257,6 +257,12 @@ try {
   const siteCss = await runtime.dispatchFetch(`https://www.dunesub.de${PLATFORM_CSS_PATH}`);
   assert.match(await siteCss.text(), /\.page-content/);
   assert.equal(calls.length, 13, 'edge-owned routes and static assets must not call Squarespace');
+  const telemetryUnavailable = await runtime.dispatchFetch('https://www.dunesub.de/api/telemetry/snapshot');
+  assert.equal(telemetryUnavailable.status, 503);
+  assert.equal((await telemetryUnavailable.json()).state, 'unconfigured');
+  const telemetryWrite = await runtime.dispatchFetch('https://www.dunesub.de/api/telemetry/snapshot', { method: 'POST', body: '{}' });
+  assert.equal(telemetryWrite.status, 405);
+  assert.equal(calls.length, 13, 'telemetry API must fail closed without contacting the CMS');
 
   console.log('SEO injector workerd smoke passed: internal-only LLM boundary, platform aliases, canonical sitemap, versioned PNG/CSS, compressed metadata, privacy/CSP/cookies, and one-fetch forms.');
 } finally {
