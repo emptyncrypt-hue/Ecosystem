@@ -46,7 +46,7 @@ function rowsOf(data){
  const count=t.columns.reduce((n,column)=>Math.max(n,Array.isArray(column)?column.length:0),0);
  return Array.from({length:count},(_,row)=>Object.fromEntries(names.map((name,index)=>[name,Array.isArray(t.columns[index])?t.columns[index][row]:undefined])));
 }
-async function query(c,apl,fetcher){
+async function query(c,limit,fetcher){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
  try{
   const apl="['"+c.dataset+"'] | where isnotempty(_time) | project _time, source, event, route, status, duration_ms | sort by _time desc | take "+limit;
