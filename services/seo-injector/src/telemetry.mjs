@@ -71,6 +71,45 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
    return r.ok?json({accepted:events.length,dataset:c.dataset},202):json({error:'upstream_ingest_failed'},502);
   }catch{return json({error:'upstream_ingest_unavailable'},502);}finally{clearTimeout(timer);}
  }
+ if(u.pathname===PREFIX+'stream'){
+  if(req.method!=='GET')return json({error:'method_not_allowed'},405);
+  const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');
+  if(!c)return json({status:'unconfigured',events:[],stale:true},503);
+  const raw=u.searchParams.get('limit')||'100';if(!/^\\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
+  const limit=Math.min(100,Math.max(1,Number(raw)));
+  let cancelled=false;
+  const stream=new ReadableStream({
+   start(controller){
+    const encoder=new TextEncoder();
+    const close=()=>{if(cancelled)return;cancelled=true;try{controller.close();}catch{}};
+    const send=(name,value)=>{if(!cancelled)controller.enqueue(encoder.encode('event: '+name+'\\ndata: '+JSON.stringify(value)+'\\n\\n'));};
+    req.signal.addEventListener('abort',close,{once:true});
+    const run=async()=>{
+     send('ready',{status:'connected',retryMs:3000});
+     const deadline=Date.now()+50000;
+     while(!cancelled&&Date.now()<deadline){
+      const events=await query(c,limit,fetchImpl);
+      if(cancelled)break;
+      if(!events)send('telemetry',{status:'unavailable',events:[],stale:true});
+      else{
+       const latest=events.reduce((v,x)=>Math.max(v,Date.parse(x._time)),0),age=latest?Math.max(0,Date.now()-latest):null;
+       const durations=events.map(x=>x.duration_ms).filter(x=>x!==null);
+       send('telemetry',{status:events.length?'ok':'empty',dataset:c.dataset,queriedAt:new Date().toISOString(),
+        latestEventAt:latest?new Date(latest).toISOString():null,ageMs:age,stale:age===null||age>900000,
+        count:events.length,errors:events.filter(x=>x.event==='error'||(x.status!==null&&x.status>=500)).length,
+        averageDurationMs:durations.length?durations.reduce((x,y)=>x+y,0)/durations.length:null,events});
+      }
+      const remaining=deadline-Date.now();if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(15000,remaining)));
+     }
+     if(!cancelled)close();
+    };
+    void run().catch(()=>{send('telemetry',{status:'unavailable',events:[],stale:true});close();});
+   },
+   cancel(){cancelled=true;}
+  });
+  return new Response(stream,{headers:{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform',
+   'x-accel-buffering':'no','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+ }
  if(u.pathname===PREFIX+'events'){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');if(!c)return json({status:'unconfigured',events:[],stale:true},503);
