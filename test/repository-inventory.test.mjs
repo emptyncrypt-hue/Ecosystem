@@ -30,9 +30,10 @@ test('inventory verifies pinned SHA-256 artifacts and five mandatory gates', asy
         required: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest','signature'],
         signedFields: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest']
       },
-      gates: ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'].map(id => ({ id, required: true, acceptance: 'evidence' }))
+      gates: ['manifest-integrity','provenance-signature','build-identity','security-verification','deployment-readiness'].map(id => ({ id, required: true, acceptance: 'evidence' })),
+      gate04: { id: 'GACC-GATE-04', required: true, signatureAlgorithm: 'Ed25519', requiredAttestations: ['recovery','trustedLeader','independentObserver'], independentStateObservation: true, lockjawState: 'ENGAGED', allowedTransition: { from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED' } }
     }));
-    assert.deepEqual(await verifyInventory(root), { ok: true, artifactsVerified: 1, gatesDefined: 5 });
+    assert.deepEqual(await verifyInventory(root), { ok: true, artifactsVerified: 1, gatesDefined: 5, gate04Required: true });
     await writeFile(path.join(root, 'src/example.txt'), 'tampered');
     await assert.rejects(() => verifyInventory(root), /SHA-256 integrity mismatch/);
   } finally { await rm(root, { recursive: true, force: true }); }
@@ -77,7 +78,8 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
         required: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest','signature'],
         signedFields: ['schemaVersion','gateId','status','subjectSha256','issuedAt','expiresAt','buildDigest']
       },
-      gates: gateIds.map(id => ({ id, required: true, acceptance: 'evidence' }))
+      gates: gateIds.map(id => ({ id, required: true, acceptance: 'evidence' })),
+      gate04: { id: 'GACC-GATE-04', required: true, signatureAlgorithm: 'Ed25519', requiredAttestations: ['recovery','trustedLeader','independentObserver'], independentStateObservation: true, lockjawState: 'ENGAGED', allowedTransition: { from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED' } }
     };
     await writeFile(path.join(root, 'inventory/acceptance-gates.json'), JSON.stringify(policy));
     const inventoryBytes = Buffer.from(JSON.stringify({ schemaVersion: 1, algorithm: 'sha256', artifacts: [] }));
@@ -95,13 +97,30 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
     });
     const receiptsPath = path.join(root, 'receipts.json');
     await writeFile(receiptsPath, JSON.stringify(receipts));
-    assert.deepEqual(await verifyReceipts(root, receiptsPath, buildDigest), { ok: true, gatesPassed: 5, buildDigest });
-    await assert.rejects(() => verifyReceipts(root, receiptsPath, 'sha256:' + 'b'.repeat(64)), /does not match/);
+    const proofBytes = Buffer.from('synthetic-gate04-proof');
+    const proofSha256 = createHash('sha256').update(proofBytes).digest('hex');
+    const gate04Record = {
+      schema: 'gacc.gate04.evidence-record.v1', gateId: 'GACC-GATE-04', status: 'pass',
+      incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43),
+      manifestDigest: 'sha256:' + subjectSha256, proofSha256, decision: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
+      signerKeyIds: { recovery: 'r', trustedLeader: 'l', independentObserver: 'o' },
+      receipt: { status: 'pass', recoveryProofSha256: proofSha256, recoveryProofBase64: proofBytes.toString('base64') },
+      stateTransitionObservation: { status: 'verified', independentlyObserved: true, incidentId: 'INC-TEST', deviceId: 'DEVICE-TEST', buildDigest, nonce: 'N'.repeat(43), from: 'LOCKJAW_ENGAGED', to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED', sourceId: 'test-observer', evidenceSha256: 'c'.repeat(64) }
+    };
+    const gate04Path = path.join(root, 'gate04-evidence.json');
+    await writeFile(gate04Path, JSON.stringify(gate04Record));
+    assert.deepEqual(await verifyReceipts(root, receiptsPath, buildDigest, gate04Path), {
+      ok: true, gatesPassed: 5,
+      gate04: { ok: true, gateId: 'GACC-GATE-04', incidentId: 'INC-TEST', proofSha256 },
+      buildDigest
+    });
+    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest), /--gate04-evidence Firestore export is missing/);
+    await assert.rejects(() => verifyReceipts(root, receiptsPath, 'sha256:' + 'b'.repeat(64), gate04Path), /does not match/);
     await writeFile(receiptsPath, JSON.stringify(receipts.slice(0, 4)));
-    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest), /Missing required gate receipts/);
+    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest, gate04Path), /Missing required gate receipts/);
     receipts[0].signature = Buffer.alloc(64).toString('base64');
     await writeFile(receiptsPath, JSON.stringify(receipts));
-    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest), /signature is invalid/);
+    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest, gate04Path), /signature is invalid/);
   } finally {
     if (previousKey === undefined) delete process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY;
     else process.env.GACC_TRUSTED_ED25519_PUBLIC_KEY = previousKey;
