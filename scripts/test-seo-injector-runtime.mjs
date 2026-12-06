@@ -241,7 +241,18 @@ try {
     assert.ok(body.includes(`<link rel="canonical" href="https://www.dunesub.de${path}">`), path);
     assert.ok(body.includes('DuneSub Ecosystem'), path);
   }
-  assert.equal(calls.length, 17, 'four route pages must be rendered from the edge without changing origin request semantics');
+  assert.equal(calls.length, 13, 'edge-owned routes must not depend on Squarespace CMS pages');
+  for (const path of ['GET', 'HEAD']) {
+    const response = await runtime.dispatchFetch('https://www.dunesub.de/about', { method: path });
+    assert.equal(response.status, 200);
+    assert.equal(path === 'HEAD' ? await response.text() : response.headers.get('content-type').startsWith('text/html'), path === 'HEAD' ? '' : true);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
+  }
+  const client = await runtime.dispatchFetch('https://www.dunesub.de/__dunesub/telemetry-client.js');
+  assert.match(await client.text(), /new EventSource\('\/api\/telemetry\/stream'\)/);
+  const siteCss = await runtime.dispatchFetch(`https://www.dunesub.de${PLATFORM_CSS_PATH}`);
+  assert.match(await siteCss.text(), /\.page-content/);
+  assert.equal(calls.length, 13, 'edge-owned routes and static assets must not call Squarespace');
 
   console.log('SEO injector workerd smoke passed: internal-only LLM boundary, platform aliases, canonical sitemap, versioned PNG/CSS, compressed metadata, privacy/CSP/cookies, and one-fetch forms.');
 } finally {
