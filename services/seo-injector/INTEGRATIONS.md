@@ -9,14 +9,14 @@
 
 ## Axiom API contract
 
-Use the Axiom account's configured API domain. The default public API domain is `https://api.axiom.co`; set `AXIOM_DOMAIN` without a trailing slash. If the account uses a regional/custom edge domain, configure that exact domain rather than guessing.
+Set `AXIOM_DOMAIN` to the exact HTTPS base domain of the Axiom Edge deployment assigned to the account, without a trailing slash. Edge ingest and APL query requests use that deployment domain; do not assume `https://api.axiom.co` is the correct edge host. The core REST API uses `api.axiom.co`, but the ingest/query endpoints are edge endpoints. Do not guess a regional host.
 
 | Signal / operation | Method and path | Required headers / body |
 |---|---|---|
 | Dataset ingest (JSON) | `POST {AXIOM_DOMAIN}/v1/ingest/{DATASET_NAME}` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/json` |
 | Dataset ingest (NDJSON) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: application/x-ndjson` |
 | Dataset ingest (CSV) | Same ingest path | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `Content-Type: text/csv` |
-| Dataset query (APL) | `POST {AXIOM_DOMAIN}/v1/datasets/{DATASET_NAME}/query` | `Authorization: Bearer {AXIOM_QUERY_TOKEN}`; `Content-Type: application/json`; JSON body containing `{"apl":"..."}` |
+| Dataset query (APL) | `POST {AXIOM_DOMAIN}/v1/query/_apl?format=tabular` | `Authorization: Bearer {AXIOM_QUERY_TOKEN}`; `Content-Type: application/json`; JSON body containing `{"apl":"['DATASET_NAME'] | ..."}` |
 | OTLP traces (header dataset) | `POST {AXIOM_DOMAIN}/v1/traces` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {TRACES_DATASET}`; protobuf or JSON content type |
 | OTLP logs (header dataset) | `POST {AXIOM_DOMAIN}/v1/logs` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Dataset: {LOGS_DATASET}`; protobuf or JSON content type |
 | OTLP metrics (header dataset) | `POST {AXIOM_DOMAIN}/v1/metrics` | `Authorization: Bearer {AXIOM_INGEST_TOKEN}`; `X-Axiom-Metrics-Dataset: {METRICS_DATASET}` |
@@ -35,7 +35,7 @@ For standard JSON event ingestion, optionally use `X-Axiom-Event-Labels` when la
 ### Suggested Worker configuration
 
 Non-secret variables:
-- `AXIOM_DOMAIN=https://api.axiom.co` (replace only with the account's verified regional/custom domain when applicable)
+- `AXIOM_DOMAIN=<verified Axiom Edge deployment base URL>` (required; obtain the exact host from the Axiom account)
 - `AXIOM_EVENTS_DATASET`
 - `AXIOM_TRACES_DATASET`
 - `AXIOM_LOGS_DATASET`
