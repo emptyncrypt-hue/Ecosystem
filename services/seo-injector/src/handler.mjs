@@ -11,11 +11,13 @@ import {
   SOCIAL_IMAGE_KEY, SOCIAL_IMAGE_PATH,
 } from './platform.mjs';
 import { handleTelemetryRequest } from './axiom-telemetry.mjs';
-import { renderSitePage } from './site-pages.mjs';
+import { renderSitePage, SITE_CSS } from './site-pages.mjs';
+import { TELEMETRY_CLIENT_JS } from './telemetry-client.js';
 
 const PUBLIC_HOSTS = new Set(['dunesub.de', 'www.dunesub.de']);
 const HOMEPAGE_PATHS = new Set(['/', '/home', '/home/']);
 const PUBLIC_ROUTE_PATHS = new Set(['/about', '/services', '/gallery', '/donate']);
+const TELEMETRY_CLIENT_PATH = '/__dunesub/telemetry-client.js';
 const PRIVATE_LLM_PATHS = new Set(['/llms.txt', '/llms-full.txt', '/internal/llms.txt']);
 const MAX_BOUNDARY_PATH_LENGTH = 8_192;
 const SQUARESPACE_ALIAS = 'sepia-carnation-yj5e.squarespace.com';
@@ -301,7 +303,7 @@ export async function handleRequest(request, env, {
   // These two controlled public assets are independent of Squarespace content.
   // Other methods and paths still reach the origin exactly once.
   if (['GET', 'HEAD'].includes(request.method) && url.pathname === PLATFORM_CSS_PATH) {
-    return new Response(request.method === 'HEAD' ? null : PLATFORM_CSS, { headers: {
+    return new Response(request.method === 'HEAD' ? null : `${PLATFORM_CSS}\n${SITE_CSS}`, { headers: {
       'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600',
       'x-content-type-options': 'nosniff',
     } });
@@ -309,6 +311,26 @@ export async function handleRequest(request, env, {
   if (['GET', 'HEAD'].includes(request.method) && url.pathname === SOCIAL_IMAGE_PATH) {
     return bounded(signal => serveSocialImage(request, env, signal), () =>
       new Response(request.method === 'HEAD' ? null : 'Temporarily unavailable', { status: 503, headers: { 'cache-control': 'no-store' } }));
+  }
+  if (['GET', 'HEAD'].includes(request.method) && url.pathname === TELEMETRY_CLIENT_PATH) {
+    return new Response(request.method === 'HEAD' ? null : TELEMETRY_CLIENT_JS, { headers: {
+      'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300',
+      'x-content-type-options': 'nosniff',
+    } });
+  }
+
+  // These four site routes are owned by the edge Worker, not by the CMS.
+  // Preview/authenticated requests keep their original Squarespace behavior.
+  if (['GET', 'HEAD'].includes(request.method) && PUBLIC_ROUTE_PATHS.has(url.pathname) && isNormalSitePage(request, url)) {
+    const body = renderSitePage(url.pathname);
+    const canonical = 'https://www.dunesub.de' + url.pathname;
+    return new Response(request.method === 'HEAD' ? null : body, { headers: {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+      'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+      'referrer-policy': 'strict-origin-when-cross-origin', 'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY', 'x-robots-tag': 'index, follow',
+      link: '<' + canonical + '>; rel="canonical"',
+    } });
   }
 
   // Fetch exactly once. Transport failures propagate rather than inventing a
