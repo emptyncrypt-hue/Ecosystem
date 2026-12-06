@@ -1,8 +1,8 @@
 import socialImage from './social-image.json' with { type: 'json' };
 
 export const CANONICAL_HOME = 'https://www.dunesub.de/';
-export const PLATFORM_TITLE = 'DuneSub Ecosystem | Policy Tools & SEO Automation';
-export const PLATFORM_DESCRIPTION = 'DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.';
+export const PLATFORM_TITLE = 'DuneSub Ecosystem | Live Stream Telemetry & Automation';
+export const PLATFORM_DESCRIPTION = 'DuneSub Ecosystem: observable automation, Axiom-backed stream telemetry, and controlled integrations.';
 export const SOCIAL_IMAGE = Object.freeze(socialImage);
 export const SOCIAL_IMAGE_PATH = `/__dunesub/social/${SOCIAL_IMAGE.sha256}.png`;
 export const SOCIAL_IMAGE_KEY = `asset:dunesub-social:${SOCIAL_IMAGE.sha256}.png`;
