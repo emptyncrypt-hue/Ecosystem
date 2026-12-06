@@ -40,7 +40,7 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
   }
   const observerKeyId = process.env.GACC_GATE04_OBSERVER_KEY_ID;
   const observerPem = process.env.GACC_GATE04_OBSERVER_PUBLIC_KEY;
-  if (!observerKeyId || observation.keyId !== observerKeyId || !observerPem) {
+  if (!observerKeyId || observation.keyId !== observerKeyId || record.signerKeyIds?.independentObserver !== observerKeyId || !observerPem) {
     fail('Trusted Gate-04 independent-observer key is not configured; acceptance remains NO-GO.');
   }
   let observerKey;
