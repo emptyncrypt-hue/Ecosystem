@@ -92,7 +92,7 @@ test('public pages expose route-specific SEO metadata and gallery graphs without
   assert.ok(html.includes('href="/services"'));
  }
  const gallery=await (await renderPublicRoute('/gallery')).text();
- assert.ok(gallery.includes('duration-chart'));assert.ok(gallery.includes('/api/telemetry/events'));assert.ok(gallery.includes("new EventSource('/api/telemetry/stream')"));
+ assert.ok(gallery.includes('duration-chart'));assert.ok(gallery.includes('/api/telemetry/stream'));assert.ok(gallery.includes("new EventSource('/api/telemetry/stream')"));
  assert.ok(!gallery.includes('stock photography'));assert.ok(!gallery.includes('portfolio gallery'));
  const donate=await (await renderPublicRoute('/donate')).text();
  assert.ok(donate.includes('Sandbox only'));assert.ok(!donate.includes('PayPal Live checkout'));
