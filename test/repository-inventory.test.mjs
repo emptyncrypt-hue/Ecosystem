@@ -127,6 +127,11 @@ test('five signed Ed25519 gate receipts are unique and bound to source and build
       buildDigest
     });
     await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest), /--gate04-evidence Firestore export is missing/);
+    const tamperedGate04 = structuredClone(gate04Record);
+    tamperedGate04.stateTransitionObservation.signature = Buffer.alloc(64).toString('base64');
+    await writeFile(gate04Path, JSON.stringify(tamperedGate04));
+    await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest, gate04Path), /state-observation signature is invalid/);
+    await writeFile(gate04Path, JSON.stringify(gate04Record));
     await assert.rejects(() => verifyReceipts(root, receiptsPath, 'sha256:' + 'b'.repeat(64), gate04Path), /does not match/);
     await writeFile(receiptsPath, JSON.stringify(receipts.slice(0, 4)));
     await assert.rejects(() => verifyReceipts(root, receiptsPath, buildDigest, gate04Path), /Missing required gate receipts/);
