@@ -69,6 +69,21 @@ test('query endpoint distinguishes unconfigured, empty, stale and upstream-failu
  assert.equal(failed.status,503);assert.equal((await failed.json()).status,'unavailable');
 });
 
+test('SSE stream broadcasts sanitized Axiom snapshots and closes on client cancellation',async()=>{
+ const calls=[];
+ const res=await handleTelemetryRequest(new Request('https://www.dunesub.de/api/telemetry/stream'),env,{
+  async fetchImpl(url,options){calls.push({url,options});return Response.json({tables:[{fields:[{name:'_time'},{name:'source'},{name:'event'},{name:'route'},{name:'status'},{name:'duration_ms'}],
+   columns:[['2026-12-06T10:00:00.000Z'],['protocolhub'],['request'],['/services'],['200'],[18]]}]});}
+ });
+ assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\\/event-stream/);
+ const reader=res.body.getReader(),ready=new TextDecoder().decode((await reader.read()).value);
+ assert.match(ready,/event: ready/);
+ const update=new TextDecoder().decode((await reader.read()).value);
+ assert.match(update,/event: telemetry/);assert.match(update,/protocolhub/);
+ assert.equal(update.includes(env.AXIOM_QUERY_TOKEN),false);assert.equal(calls.length,1);
+ await reader.cancel();
+});
+
 test('public pages expose route-specific SEO metadata and gallery graphs without fabricated portfolio content',async()=>{
  for(const path of ['/about','/services','/gallery','/donate']){
   const response=renderPublicRoute(path);assert.equal(response.status,200);
@@ -77,7 +92,7 @@ test('public pages expose route-specific SEO metadata and gallery graphs without
   assert.ok(html.includes('href="/services"'));
  }
  const gallery=await (await renderPublicRoute('/gallery')).text();
- assert.ok(gallery.includes('duration-chart'));assert.ok(gallery.includes('/api/telemetry/events'));assert.ok(gallery.includes('setInterval(refresh,30000)'));
+ assert.ok(gallery.includes('duration-chart'));assert.ok(gallery.includes('/api/telemetry/events'));assert.ok(gallery.includes("new EventSource('/api/telemetry/stream')"));
  assert.ok(!gallery.includes('stock photography'));assert.ok(!gallery.includes('portfolio gallery'));
  const donate=await (await renderPublicRoute('/donate')).text();
  assert.ok(donate.includes('Sandbox only'));assert.ok(!donate.includes('PayPal Live checkout'));
