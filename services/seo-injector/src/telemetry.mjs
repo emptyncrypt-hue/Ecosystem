@@ -75,15 +75,17 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
   if(req.method!=='GET')return json({error:'method_not_allowed'},405);
   const c=config(env,'AXIOM_QUERY_TOKEN','AXIOM_EVENTS_DATASET');
   if(!c)return json({status:'unconfigured',events:[],stale:true},503);
-  const raw=u.searchParams.get('limit')||'100';if(!/^\\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
+  const raw=u.searchParams.get('limit')||'100';if(!/^\d{1,3}$/.test(raw))return json({error:'invalid_limit'},400);
   const limit=Math.min(100,Math.max(1,Number(raw)));
-  let cancelled=false;
+  let cancelled=false,cancelStream=()=>{cancelled=true;};
   const stream=new ReadableStream({
    start(controller){
-    const encoder=new TextEncoder();
-    const close=()=>{if(cancelled)return;cancelled=true;try{controller.close();}catch{}};
-    const send=(name,value)=>{if(!cancelled)controller.enqueue(encoder.encode('event: '+name+'\\ndata: '+JSON.stringify(value)+'\\n\\n'));};
-    req.signal.addEventListener('abort',close,{once:true});
+    const encoder=new TextEncoder();let timer=null,wake=null;
+    const stop=()=>{if(cancelled)return;cancelled=true;if(timer!==null)clearTimeout(timer);if(wake){const done=wake;wake=null;done();}try{controller.close();}catch{}};
+    cancelStream=stop;
+    const send=(name,value)=>{if(!cancelled)controller.enqueue(encoder.encode('event: '+name+'\ndata: '+JSON.stringify(value)+'\n\n'));};
+    const pause=ms=>new Promise(resolve=>{wake=resolve;timer=setTimeout(()=>{timer=null;wake=null;resolve();},ms);});
+    req.signal.addEventListener('abort',stop,{once:true});
     const run=async()=>{
      send('ready',{status:'connected',retryMs:3000});
      const deadline=Date.now()+50000;
@@ -99,13 +101,13 @@ export async function handleTelemetryRequest(req,env,{fetchImpl=fetch}={}){
         count:events.length,errors:events.filter(x=>x.event==='error'||(x.status!==null&&x.status>=500)).length,
         averageDurationMs:durations.length?durations.reduce((x,y)=>x+y,0)/durations.length:null,events});
       }
-      const remaining=deadline-Date.now();if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(15000,remaining)));
+      const remaining=deadline-Date.now();if(remaining>0)await pause(Math.min(15000,remaining));
      }
-     if(!cancelled)close();
+     if(!cancelled)stop();
     };
-    void run().catch(()=>{send('telemetry',{status:'unavailable',events:[],stale:true});close();});
+    void run().catch(()=>{send('telemetry',{status:'unavailable',events:[],stale:true});stop();});
    },
-   cancel(){cancelled=true;}
+   cancel(){cancelStream();}
   });
   return new Response(stream,{headers:{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform',
    'x-accel-buffering':'no','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
