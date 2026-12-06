@@ -113,6 +113,20 @@ test('rejects missing independent state observer before any Firestore write', as
   assert.equal(firestore.docs.size, 0);
 });
 
+test('rejects an unsigned or tampered independent state observation', async () => {
+  const f = await fixture();
+  const firestore = new FakeFirestore();
+  const verifier = async () => {
+    const observation = await independentObservation(f.expected, f.pairs.independentObserver.privateKey, f.trustedKeys.independentObserver.keyId)();
+    observation.signature = Buffer.alloc(64).toString('base64');
+    return observation;
+  };
+  await assert.rejects(() => gate04.verifyGate04Acceptance({
+    root: process.cwd(), ...f, firestore, stateTransitionVerifier: verifier
+  }), /Independent state observation signature is invalid/);
+  assert.equal(firestore.docs.size, 0);
+});
+
 test('rejects mismatched observed transition before any Firestore write', async () => {
   const f = await fixture();
   const firestore = new FakeFirestore();
