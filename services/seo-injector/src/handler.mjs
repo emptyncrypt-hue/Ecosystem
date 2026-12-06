@@ -7,6 +7,7 @@
  */
 
 import { handleTelemetryRequest } from './telemetry.mjs';
+import { telemetryBroadcast, telemetryBroadcastScript } from './telemetry-broadcast.mjs';
 import { renderPublicRoute } from './public-routes.mjs';
 
 import {
@@ -148,7 +149,9 @@ async function platformHomepage(origin, override, signal) {
   const bytes = await readBounded(origin.clone(), signal);
   const html = new TextDecoder().decode(bytes);
   if (hasPrivacyGate(origin, html)) return origin;
-  const body = renderPlatform(override ?? {});
+  const body = renderPlatform(override ?? {})
+    .replace('</main>', telemetryBroadcast() + '</main>')
+    .replace('</body>', telemetryBroadcastScript() + '</body>');
   if (new TextEncoder().encode(body).byteLength > MAX_HTML_BYTES) throw new Error('Platform output exceeds limit');
   return replacement(origin, body, {
     'content-type': 'text/html; charset=utf-8',
@@ -267,6 +270,14 @@ async function rewrite(origin, override, signal, makeRewriter) {
 }
 
 /** Dependencies are injectable for offline tests; production uses fetch(request). */
+async function withTelemetryBroadcast(response) {
+  const html = await response.text();
+  const body = html.includes('</main>')
+    ? html.replace('</main>', telemetryBroadcast() + '</main>').replace('</body>', telemetryBroadcastScript() + '</body>')
+    : html;
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 export async function handleRequest(request, env, {
   fetchImpl = fetch,
   makeRewriter = () => new HTMLRewriter(),
@@ -281,7 +292,7 @@ export async function handleRequest(request, env, {
   if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
     const page = renderPublicRoute(url.pathname);
     if (page && request.method === 'HEAD') return new Response(null, { status: page.status, headers: page.headers });
-    if (page) return page;
+    if (page) return withTelemetryBroadcast(page);
   }
 
   // Private llms.txt is available only on the authenticated control Worker.
