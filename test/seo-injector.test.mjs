@@ -414,7 +414,8 @@ test('all homepage aliases render the approved platform and consult only the can
     assert.ok(html.includes('pinned source, provenance checks'));
     assert.ok(!html.includes('Original body'));
     assert.ok(!html.includes('Your Site Title'));
-    assert.ok(!html.includes('<script'));
+    assert.ok(html.includes('<script src="/__dunesub/telemetry-client.js" defer></script>'));
+    assert.ok(!html.includes('<script>'));
     assert.ok(!html.includes('<style'));
     assert.ok(!/TPM|PKCS|enclave|immutable request tracing/i.test(html));
     assert.deepEqual(f.keys, [['override:/', { cacheTtl: 300 }]]);
@@ -515,7 +516,7 @@ test('controlled HEAD omits origin body validators and size without GET replay o
   assert.equal(await handleRequest(new Request('https://www.dunesub.de/', { method: 'HEAD' }), f.env, f.deps), f.origin);
 });
 
-test('sitemap canonicalization changes existing known-alias locations without inventing or accepting unrelated pages', async () => {
+test('sitemap canonicalization normalizes known aliases and adds only edge-owned public pages', async () => {
   const input = '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     '<url><loc>https://sepia-carnation-yj5e.squarespace.com/home</loc><lastmod>2026-10-18</lastmod></url>' +
     '<url><loc>https://www.dunesub.de/home/</loc></url>' +
@@ -534,7 +535,10 @@ test('sitemap canonicalization changes existing known-alias locations without in
   assert.ok(xml.includes('<loc>https://unrelated.squarespace.com/home</loc>'));
   assert.ok(xml.includes('<loc>https://www.dunesub.de/other</loc>'));
   assert.ok(xml.includes('<loc>https://www.dunesub.de.evil.test/home</loc>'));
-  assert.equal((xml.match(/<url>/g) ?? []).length, 7);
+  assert.equal((xml.match(/<url>/g) ?? []).length, 11);
+  for (const path of ['/about', '/services', '/gallery', '/donate']) {
+    assert.ok(xml.includes(`<loc>https://www.dunesub.de${path}</loc>`));
+  }
   assert.equal(f.requests.length, 1);
   assert.equal(f.keys.length, 0);
   assert.equal(result.headers.get('content-type'), headers['content-type']);
@@ -544,7 +548,7 @@ test('sitemap canonicalization changes existing known-alias locations without in
 
 test('unmodified sitemap, non-sitemap XML, private sitemap and failed XML decoding retain the origin', async () => {
   const cases = [
-    { path: '/sitemap.xml', body: `<urlset><url><loc>${CANONICAL_HOME}</loc></url></urlset>` },
+    { path: '/sitemap.xml', body: `<urlset><url><loc>${CANONICAL_HOME}</loc></url>${['/about', '/services', '/gallery', '/donate'].map(path => `<url><loc>https://www.dunesub.de${path}</loc></url>`).join('')}</urlset>` },
     { path: '/other.xml', body: '<loc>https://sepia-carnation-yj5e.squarespace.com/home</loc>' },
     { path: '/sitemap.xml', body: '<loc>https://sepia-carnation-yj5e.squarespace.com/home</loc>', status: 401 },
     { path: '/sitemap.xml', body: Uint8Array.of(0xff, 0xfe) },
