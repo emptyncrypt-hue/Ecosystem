@@ -116,12 +116,13 @@ describe('parseSitemap', () => {
 describe('runCrawl sitemap aliases', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  function environment(aliases?: string, homepagePaths?: string): Env {
+  function environment(aliases?: string, homepagePaths?: string, injector?: Fetcher): Env {
     const statement = { bind: vi.fn().mockReturnThis(), run: vi.fn().mockResolvedValue({ success: true }) };
     return {
       SITE_URL: ORIGIN,
       SITEMAP_ORIGIN_ALIASES: aliases,
       HOMEPAGE_PATH_ALIASES: homepagePaths,
+      SEO_INJECTOR: injector,
       DB: { prepare: vi.fn(() => statement), batch: vi.fn().mockResolvedValue([]) },
     } as unknown as Env;
   }
@@ -201,6 +202,97 @@ describe('runCrawl sitemap aliases', () => {
     const result = await runCrawl(environment('https://legacy.example', '/home'), 46);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`${ORIGIN}/sitemap.xml`, `${ORIGIN}/`]);
     expect(result.snapshots.map((snapshot) => snapshot.path)).toEqual(['/']);
+  });
+
+  it('snapshots edge-delivered homepage metadata through the injector service binding', async () => {
+    // Vitest runs in Node, where the Workers HTMLRewriter global is absent.
+    // This small selector fixture exercises the crawl's extraction callbacks.
+    vi.stubGlobal('HTMLRewriter', class {
+      handlers: Array<{ selector: string; handler: any }> = [];
+      on(selector: string, handler: any) { this.handlers.push({ selector, handler }); return this; }
+      transform(response: Response) {
+        const handlers = this.handlers;
+        const stream = new ReadableStream({
+          async start(controller) {
+            try {
+              const html = await response.text();
+              const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+              const getAttr = (tag: string, name: string) => {
+                const match = [...tag.matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+                  .find(([_, key]) => key.toLowerCase() === name.toLowerCase());
+                return match?.[2] ?? match?.[3] ?? match?.[4] ?? null;
+              };
+              for (const { selector, handler } of handlers) {
+                if (selector === 'head > title') {
+                  const match = head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+                  if (match) handler.text?.({ text: match[1].replace(/&amp;/g, '&') });
+                  continue;
+                }
+                if (selector === 'script[type="application/ld+json"]') {
+                  for (const tag of head.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? []) {
+                    if (getAttr(tag.slice(0, tag.indexOf('>') + 1), 'type')?.toLowerCase() !== 'application/ld+json') continue;
+                    handler.text?.({ text: tag.replace(/^<script\b[^>]*>/i, '').replace(/<\/script>$/i, '') });
+                  }
+                  continue;
+                }
+                for (const tag of head.match(/<(?:meta|link)\b[^>]*>/gi) ?? []) {
+                  const isMeta = tag.toLowerCase().startsWith('<meta');
+                  const isLink = tag.toLowerCase().startsWith('<link');
+                  const matches =
+                    selector === 'link[rel="canonical"]' ? isLink && getAttr(tag, 'rel')?.toLowerCase() === 'canonical' :
+                    selector === 'meta[name="description"]' ? isMeta && getAttr(tag, 'name')?.toLowerCase() === 'description' :
+                    selector === 'meta[name="robots"]' ? isMeta && getAttr(tag, 'name')?.toLowerCase() === 'robots' :
+                    selector === 'meta[property="og:image"]' ? isMeta && getAttr(tag, 'property')?.toLowerCase() === 'og:image' :
+                    selector === 'meta[property="og:type"]' ? isMeta && getAttr(tag, 'property')?.toLowerCase() === 'og:type' : false;
+                  if (matches) handler.element?.({ getAttribute: (name: string) => getAttr(tag, name) });
+                }
+              }
+              controller.enqueue(new TextEncoder().encode(html));
+              controller.close();
+            } catch (error) { controller.error(error); }
+          },
+        });
+        return new Response(stream, { status: response.status, headers: response.headers });
+      }
+    });
+    const html = `<!doctype html><html><head>
+      <title>DuneSub Ecosystem | Policy Tools &amp; SEO Automation</title>
+      <meta name="description" content="DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.">
+      <link rel="canonical" href="https://www.dunesub.de/">
+      <meta property="og:image" content="https://www.dunesub.de/__dunesub/social/example.png">
+      <meta property="og:type" content="website">
+      <script type="application/ld+json">{"@type":"WebSite"}</script>
+    </head><body></body></html>`;
+    const originFetch = vi.fn(async (input: string) => {
+      if (input === `${ORIGIN}/sitemap.xml`) {
+        return new Response(`<urlset><url><loc>${ORIGIN}/</loc></url></urlset>`, {
+          headers: { 'content-type': 'application/xml' },
+        });
+      }
+      throw new Error(`Unexpected origin request: ${input}`);
+    });
+    const injectorFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe(`${ORIGIN}/`);
+      expect(new Headers(init?.headers).get('user-agent')).toContain('seo-agent/');
+      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    });
+    vi.stubGlobal('fetch', originFetch);
+    const env = environment(undefined, undefined, { fetch: injectorFetch } as unknown as Fetcher);
+
+    const result = await runCrawl(env, 47);
+    expect(originFetch.mock.calls.map(([url]) => url)).toEqual([`${ORIGIN}/sitemap.xml`]);
+    expect(injectorFetch).toHaveBeenCalledOnce();
+    expect(result.snapshots[0]).toMatchObject({
+      path: '/',
+      status: 200,
+      title: 'DuneSub Ecosystem | Policy Tools & SEO Automation',
+      description: 'DuneSub Ecosystem combines policy tools, Cloudflare SEO automation, and verified integrations with approvals for metadata changes.',
+      canonical: 'https://www.dunesub.de/',
+      ogImage: 'https://www.dunesub.de/__dunesub/social/example.png',
+      ogType: 'website',
+      jsonldTypes: ['WebSite'],
+      error: null,
+    });
   });
 });
 

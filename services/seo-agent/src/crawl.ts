@@ -34,6 +34,7 @@ export type PageSnapshot = {
 };
 
 type SitemapEntry = { loc: string; lastmod: string | null };
+type PageFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 export type ParsedSitemap = { entries: SitemapEntry[]; sitemaps: string[] };
 const XML_ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
 
@@ -107,7 +108,7 @@ export function dedupeAndCap(entries: SitemapEntry[], max: number): { entries: S
   return { entries: truncated ? out.slice(0, max) : out, truncated };
 }
 
-async function fetchPage(entry: SitemapEntry): Promise<PageSnapshot> {
+async function fetchPage(entry: SitemapEntry, pageFetch: PageFetch = fetch): Promise<PageSnapshot> {
   const path = new URL(entry.loc).pathname;
   const snap: PageSnapshot = {
     path,
@@ -124,7 +125,7 @@ async function fetchPage(entry: SitemapEntry): Promise<PageSnapshot> {
   };
 
   try {
-    const res = await fetch(entry.loc, {
+    const res = await pageFetch(entry.loc, {
       headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
       signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
       redirect: 'manual', // a sitemap URL that redirects is itself a finding
@@ -224,11 +225,19 @@ export async function runCrawl(env: Env, runId: number): Promise<{ runId: number
   if (truncated) console.log(JSON.stringify({ evt: 'sitemap_truncated', kept: entries.length, cap: MAX_TOTAL_ENTRIES }));
   if (entries.length === 0) throw new Error('sitemap parsed to zero URLs');
 
+  // A Worker subrequest to this zone intentionally bypasses its Worker routes
+  // and reaches Squarespace directly. Use a service binding for the site's
+  // injector so the audit snapshots the same edge-rewritten HTML that public
+  // visitors receive. Generic installations without an injector keep the
+  // origin-fetch behavior.
+  const injector = (env as Env & { SEO_INJECTOR?: Fetcher }).SEO_INJECTOR;
+  const pageFetch: PageFetch = injector ? injector.fetch.bind(injector) : fetch;
+
   const queue = [...entries];
   const snapshots: PageSnapshot[] = [];
   const workers = Array.from({ length: FETCH_CONCURRENCY }, async () => {
     for (let e = queue.shift(); e; e = queue.shift()) {
-      snapshots.push(await fetchPage(e));
+      snapshots.push(await fetchPage(e, pageFetch));
     }
   });
   await Promise.all(workers);

@@ -13,5 +13,6 @@
   "workerName": "dunesub-seo-agent",
   "databaseName": "dunesub-seo-agent-db",
   "queueName": "dunesub-seo-agent-drafts",
-  "namespaceTitle": "dunesub-seo-overrides"
+  "namespaceTitle": "dunesub-seo-overrides",
+  "injectorService": "dunesub-seo-injector"
 }
