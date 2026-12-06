@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "graphs": [
+    {
+      "id": "request-duration",
+      "title": "Request duration",
+      "field": "duration_ms",
+      "unit": "ms",
+      "kind": "line"
+    }
+  ]
+}
