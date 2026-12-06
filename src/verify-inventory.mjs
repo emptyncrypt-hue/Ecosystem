@@ -49,7 +49,7 @@ function validateGate04Record(record, expectedBuildDigest, expectedManifestDiges
 export async function verifyInventory(root = process.cwd()) {
   const inventory = JSON.parse(await readFile(path.join(root, 'inventory/repository.json'), 'utf8'));
   const gates = JSON.parse(await readFile(path.join(root, 'inventory/acceptance-gates.json'), 'utf8'));
-  const safePath = value => typeof value === 'string' && value.length > 0 && !path.isAbsolute(value) && !value.includes('\\\\') && !value.includes('\\0') && !value.split('/').includes('..');
+  const safePath = value => typeof value === 'string' && value.length > 0 && !path.isAbsolute(value) && !value.includes('\\') && !value.includes('\0') && !value.split('/').includes('..');
   if (inventory.schemaVersion !== 1 || inventory.algorithm !== 'sha256' || !Array.isArray(inventory.artifacts) || inventory.artifacts.length === 0 || !safePath(inventory.sourceManifest)) fail('Invalid repository inventory schema.');
   const sourceManifest = JSON.parse(await readFile(path.join(root, inventory.sourceManifest), 'utf8'));
   if (sourceManifest.schema_version !== 1 || sourceManifest.target_repository !== 'emptyncrypt-hue/Ecosystem' || !Array.isArray(sourceManifest.source_files)) fail('Invalid source manifest schema.');
