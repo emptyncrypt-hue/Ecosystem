@@ -105,11 +105,11 @@
     },
     {
       "path": "src/verify-inventory.mjs",
-      "sha256": "b953020f96033590e6ff4288f7ce0dd89f0f317335339f260b7fd95497415d8b"
+      "sha256": "824f084d85f3bfb8ff8b7c88b778456651fb4587a696c88371d494fb7bed1cf3"
     },
     {
       "path": "test/gate04-acceptance.test.mjs",
-      "sha256": "2369b3a92c3acb6dd3d2af0f37bf0a4b8ab23bfc32f9b30ce4e54f5372e86724"
+      "sha256": "e178c8a3e7f51feaa44daa031325079e5ea94e6edcbdbda459a45fd4b1b5ae8e"
     },
     {
       "path": "test/lockjaw-recovery.test.mjs",
