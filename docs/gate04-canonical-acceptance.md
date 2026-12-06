@@ -17,7 +17,7 @@ A signed transition claim alone is not independent state evidence. The adapter n
 
 Construct an authenticated Firestore client using Google Cloud Application Default Credentials or Workload Identity Federation. Obtain all trusted Ed25519 public keys from an independently governed trust registry. Do not embed private keys, public-key trust roots, service-account keys or access tokens in source control.
 
-The callback must query or verify an authoritative state source and return:
+The callback must query or verify an authoritative state source and return an observation signed with the trusted independent-observer Ed25519 key. The adapter verifies that signature against the independently configured public key; a caller-supplied callback cannot establish trust merely by echoing the proof.
 
 ```js
 {
@@ -31,7 +31,9 @@ The callback must query or verify an authoritative state source and return:
   to: 'RECOVERY_VERIFIED_LOCKJAW_ENGAGED',
   sourceId: 'independent-observer-or-system-reference',
   observedAt: '2026-12-06T12:00:00.000Z',
-  evidenceSha256: '<64 lowercase hex characters>'
+  evidenceSha256: '<64 lowercase hex characters>',
+  keyId: '<trusted independent-observer key ID>',
+  signature: '<Ed25519 signature over the domain-separated observation fields>'
 }
 ```
 
@@ -54,7 +56,7 @@ node src/verify-inventory.mjs
 node src/verify-inventory.mjs --receipts ./receipts.json --build-digest sha256:<64-hex> --gate04-evidence ./gate04-firestore-record.json
 ```
 
-The Gate-04 export must contain the evidence-record schema, exact proof bytes and matching proof digest, incident/device/build/nonce bindings, three signer key IDs, and the independently observed state transition. Missing or mismatched Gate-04 evidence blocks canonical acceptance.
+The Gate-04 export must contain the evidence-record schema, exact proof bytes and matching proof digest, incident/device/build/nonce bindings, three signer key IDs, and the independently observed state transition with its Ed25519 signature. Set `GACC_GATE04_OBSERVER_KEY_ID` and `GACC_GATE04_OBSERVER_PUBLIC_KEY` from the independently governed trust registry when running canonical receipt verification. Missing or mismatched Gate-04 evidence blocks canonical acceptance.
 
 ## Operational controls and limitations
 
