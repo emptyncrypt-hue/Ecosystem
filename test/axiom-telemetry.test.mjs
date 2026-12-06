@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleTelemetryRequest } from '../services/seo-injector/src/axiom-telemetry.mjs';
 
+const sampleTimestamp = new Date().toISOString();
+
 const env = {
   AXIOM_DOMAIN: 'https://api.axiom.co',
   AXIOM_EVENTS_DATASET: 'dunesub_events',
@@ -9,7 +11,7 @@ const env = {
 };
 
 function axiomFetch(capture, payload = { matches: [{
-  _time: '2026-12-06T12:00:00.000Z',
+  _time: sampleTimestamp,
   service: 'protocolhub', source: 'cloudflare-worker', event: 'health',
   route: '/services', status: 200, duration_ms: 18,
   authorization: 'must-not-be-returned', payment_data: 'must-not-be-returned',
@@ -48,7 +50,7 @@ test('snapshot queries only the configured dataset and returns an allowlisted pr
   assert.equal(body.state, 'ok');
   assert.equal(body.records.length, 1);
   assert.deepEqual(body.records[0], {
-    timestamp: '2026-12-06T12:00:00.000Z',
+    timestamp: new Date(sampleTimestamp).toISOString(),
     service: 'protocolhub', source: 'cloudflare-worker', event: 'health',
     route: '/services', status: 200, duration_ms: 18,
   });
