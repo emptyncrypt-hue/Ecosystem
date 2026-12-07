@@ -47,7 +47,7 @@
     ".dev.vars.example": "a32de979bfe75563ac13302a93cbd24f61b9e7b1e43cf03376415e990eb435f4",
     ".gitignore": "17395265a76321e83fb0649decc654d87e36d9046cc1273aff02e519feba0037",
     "LICENSE": "e92a5a769096faed8e22dea8d940ce64a6a00638f0f0a4f74a056eb61c52549c",
-    "README.md": "80d4625900766b1fd6cd212b16b7d4ef536de02670035193717ced8c90be6caa",
+    "README.md": "832cf65b887e0c8ba29b95e9e3c4db93133994c209a36173943c360a44aa8412",
     "injector/src/index.ts": "4e510006e5f4d7b05db4b440d877dbb67f2c9ebb4c2f24d6c44e3c543450fde8",
     "injector/tsconfig.json": "2d65a37de0d234f1fc1f85d40ca8cf298048bfa4e5e708bbe4f62e756d80f15e",
     "injector/wrangler.example.jsonc": "e6ae29ded363ad2f3ce9ef6f018930cff87e427fed4de0241bd78598faf49458",
@@ -63,8 +63,8 @@
     "src/dashboard.ts": "3685a9a08a1827ada3935c7aa3804f800f5c789c35b256076e5bade78394d7a9",
     "src/gsc.ts": "0547a04be3f54c88037719c1668dfd55e5b891d61f6128f069642ca0d0b1db8c",
     "src/impact.ts": "7f06003973ef3b032ee34a1158bf596f4dede982398e180ee80ff84cdc0f7235",
-    "src/index.ts": "e3f944a2fd7f7eafa9fb8b8f05380927a1dfb08930215bbfb64cdfda63160fc1",
-    "src/mcp.ts": "c4d8265e79ee5e4b0541d5e03d46866f78dd7343b0bf9aa401ba4138ae7e8908",
+    "src/index.ts": "c4dcddd2858155bb568aa228a13af447015d0c8827cd3ab34e02f742258a1e3c",
+    "src/mcp.ts": "6b917ac4e88bf51aec0ddcdf72b5a518d0ca2233d6ee60cd7f2cbc76ad68939e",
     "src/overrides.ts": "1b0508e696f1eae578833bfdbab62ea5f0331c97cae59b79f10558412911bdd0",
     "src/pagepath.ts": "c7fd3b22d2e8d97ee1894cd587a9f2f8b000c8d6a68e350b536b70029f8e6020",
     "src/propose.ts": "c9bf763838fb38c756334cc957b2204bdc429d043ad6a43654ca70b91a1d6dbe",
@@ -80,13 +80,15 @@
     "test/rules.test.ts": "61801c6a336b55369b73c9733ba81217047b7e75fc3a65eaec8e3c06436051d6",
     "tsconfig.json": "dab2f96028fc3661fc8ad1095a77185342fe2f8683a4c2c8345f961359f260dc",
     "wrangler.example.jsonc": "c71aa181d8038231e68e47fc5d5091547cee5aee66dc167e724f91086cb51362",
-    "env.d.ts": "a37d6f587759963f3d7a5fb79ab2c47f192b035b5b0d37681fc09cf69e63e526",
+    "env.d.ts": "ac7c8a663833866ce271915422142ac7d2e1e167e9834cd99186565c39fc2f32",
     "src/internal-llms.ts": "20e374a2b7e52f9fccff6202396cd562271b14f4b1c6c88b0346f7e4a1ff6556",
     "test/internal-llms.test.ts": "f44e51ec4a3259ce9de2c2bb5aaee9b2a13efe099700b74426357435c66aef4d",
     "test/yubikey-bridge.test.ts": "8b9d65aa76d7fa6b7dc0047d45223336c55364bb8e2f34bb240efe798c16ec43",
     "src/auth.ts": "6696cadad8ea6df3a15f4f6b4135cf564c01e0dd4769e0f3f0a6aa81f6ef6fc4",
     "test/auth.test.ts": "91d4d41af09ebb6969d42c1fda9016a85444b8d444cd2f7af9b963951f47203c",
-    "test/dashboard-auth.test.ts": "e6051f28bc844dfe7ee29366f0a41be063099ad2a0ba9109588ece55033df5d3"
+    "test/dashboard-auth.test.ts": "e6051f28bc844dfe7ee29366f0a41be063099ad2a0ba9109588ece55033df5d3",
+    "src/mcp-auth.ts": "e23b41c01946ec4d477c4607fd6857e0275d5a0dd8418d4341694fbb52dc44bf",
+    "test/mcp-security.test.ts": "2666cef15306936b8f708c0f726e7cf74abfe694d5bcf6ef538eb6526e63ad11"
   },
   "patchedPaths": [
     ".gitignore",
@@ -106,7 +108,8 @@
     "src/index.ts",
     "README.md",
     "schema.sql",
-    "src/dashboard.ts"
+    "src/dashboard.ts",
+    "src/mcp.ts"
   ],
   "modifications": {
     ".gitignore": "Scope ignores to generated configuration, generated runtime types, dependency and build artifacts, and local secret values.",
