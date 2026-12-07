@@ -46,7 +46,7 @@ async function readMcpJson(request: Request): Promise<unknown> {
   const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (contentType !== 'application/json') throw new McpRequestError(415, 'application/json required');
   const declared = request.headers.get('content-length');
-  if (declared !== null && (!/^\\d+$/.test(declared) || Number(declared) > MAX_REQUEST_BYTES)) {
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_REQUEST_BYTES)) {
     throw new McpRequestError(Number(declared) > MAX_REQUEST_BYTES ? 413 : 400, 'invalid or oversized request body');
   }
   if (!request.body) throw new McpRequestError(400, 'request body required');
