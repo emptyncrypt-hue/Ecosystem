@@ -136,7 +136,7 @@ function readBoundedBody(req, maxBytes) {
   });
 }
 
-export function createProtocolHubHandler({ config, schema, idempotencyStore, evaluate }) {
+export function createProtocolHubHandler({ config, schema }) {
   const policy = assertConfig(config);
   checkSchemaDefinition(schema);
   const maxBytes = policy.max_http_payload_size;
@@ -157,7 +157,7 @@ export function createProtocolHubHandler({ config, schema, idempotencyStore, eva
         status: 'ok',
         service: 'ProtocolHub',
         executionMode: config.executionMode,
-        evaluationEnabled: !config.enforcedPosture.killswitchActive && typeof evaluate === 'function',
+        evaluationEnabled: false,
         killswitchActive: config.enforcedPosture.killswitchActive,
         oversizedRequestEventsInMemory: oversizeEvents.length
       });
@@ -203,45 +203,7 @@ export function createProtocolHubHandler({ config, schema, idempotencyStore, eva
       return json(res, 422, { error: 'IDENTITY_REGISTRY_SCHEMA_VALIDATION_FAILED', requestId, details: validationErrors.slice(0, 20) });
     }
 
-    if (config.enforcedPosture.killswitchActive) {
-      return json(res, 503, { error: 'KILL_SWITCH_ACTIVE', evaluationEnabled: false, requestId }, { 'retry-after': '300' });
-    }
-    if (typeof evaluate !== 'function') {
-      return json(res, 503, { error: 'EVALUATION_HANDLER_NOT_CONFIGURED', requestId });
-    }
-    if (policy.security.idempotency_required) {
-      const key = req.headers['idempotency-key'];
-      if (typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(key)) {
-        return json(res, 400, { error: 'VALID_IDEMPOTENCY_KEY_REQUIRED', requestId });
-      }
-      if (!idempotencyStore || typeof idempotencyStore.claim !== 'function' || typeof idempotencyStore.complete !== 'function') {
-        return json(res, 503, { error: 'IDEMPOTENCY_STORE_UNAVAILABLE', requestId });
-      }
-      const fingerprint = createHash('sha256').update(incoming.body).digest('hex');
-      let claim;
-      try {
-        claim = await idempotencyStore.claim(key, fingerprint);
-      } catch {
-        return json(res, 503, { error: 'IDEMPOTENCY_STORE_UNAVAILABLE', requestId });
-      }
-      if (claim?.status === 'replay') return json(res, claim.response.status, claim.response.body);
-      if (claim?.status === 'conflict') return json(res, 409, { error: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD', requestId });
-      if (claim?.status !== 'new') return json(res, 503, { error: 'IDEMPOTENCY_CLAIM_NOT_CONFIRMED', requestId });
-      try {
-        const result = await evaluate(payload);
-        const response = { status: 200, body: result ?? { accepted: true } };
-        await idempotencyStore.complete(key, fingerprint, response);
-        return json(res, response.status, response.body);
-      } catch {
-        await idempotencyStore.release?.(key, fingerprint).catch?.(() => {});
-        return json(res, 500, { error: 'EVALUATION_FAILED', requestId });
-      }
-    }
-    try {
-      return json(res, 200, await evaluate(payload));
-    } catch {
-      return json(res, 500, { error: 'EVALUATION_FAILED', requestId });
-    }
+    return json(res, 503, { error: 'KILL_SWITCH_ACTIVE', evaluationEnabled: false, requestId }, { 'retry-after': '300' });
   };
 }
 
