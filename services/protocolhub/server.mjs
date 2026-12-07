@@ -157,7 +157,7 @@ export function createProtocolHubHandler({ config, schema, idempotencyStore, eva
         status: 'ok',
         service: 'ProtocolHub',
         executionMode: config.executionMode,
-        evaluationEnabled: false,
+        evaluationEnabled: !config.enforcedPosture.killswitchActive && typeof evaluate === 'function',
         killswitchActive: config.enforcedPosture.killswitchActive,
         oversizedRequestEventsInMemory: oversizeEvents.length
       });
@@ -193,7 +193,8 @@ export function createProtocolHubHandler({ config, schema, idempotencyStore, eva
 
     let payload;
     try {
-      payload = JSON.parse(incoming.body.toString('utf8'));
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(incoming.body);
+      payload = JSON.parse(text);
     } catch {
       return json(res, 400, { error: 'INVALID_JSON', requestId });
     }
