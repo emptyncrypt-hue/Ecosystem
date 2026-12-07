@@ -155,6 +155,13 @@ export function requireCredentials(env) {
     throw new Error('Set a separate AGENT_TOKEN through your external secret manager before deploying or checking status.');
   }
   if (cloudflareToken === agentToken) throw new Error('AGENT_TOKEN must differ from CLOUDFLARE_API_TOKEN.');
+  const mcpAgentToken = env.MCP_AGENT_TOKEN;
+  if (mcpAgentToken !== undefined && (typeof mcpAgentToken !== 'string' || mcpAgentToken.length < 32 || /[\r\n]/.test(mcpAgentToken))) {
+    throw new Error('MCP_AGENT_TOKEN, when configured, must be at least 32 characters and contain no line breaks.');
+  }
+  if (mcpAgentToken && (mcpAgentToken === agentToken || mcpAgentToken === cloudflareToken)) {
+    throw new Error('MCP_AGENT_TOKEN must differ from AGENT_TOKEN and CLOUDFLARE_API_TOKEN.');
+  }
   if (/[\r\n]/.test(cloudflareToken) || /[\r\n]/.test(agentToken)) throw new Error('Credential values must not contain line breaks.');
   return { cloudflareToken, agentToken };
 }
