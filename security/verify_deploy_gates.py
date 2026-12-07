@@ -9,7 +9,7 @@ checks = {
         (r"cancel-in-progress:\\s*false", "non-cancelling deployment concurrency"),
         (r'\\[\\[ "\\$SERVICE_NAME" == "plammih" \\]\\]', "plammih service pin"),
         (r'\\[\\[ "\\$REGION" == "europe-west3" \\]\\]', "europe-west3 runtime pin"),
-        (r"@sha256:\\[a-f0-9\\]\\{64\\}", "immutable image digest validation"),
+        (r"@sha256:\\[a-f0-9\\]{64}", "immutable image digest validation"),
         (r"id-token:\\s*write", "OIDC identity federation"),
     ],
     ".github/workflows/deploy-seo-agent.yml": [
