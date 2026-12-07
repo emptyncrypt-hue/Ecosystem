@@ -5,7 +5,12 @@ on:
     branches: [main]
     paths:
       - 'services/seo-agent/src/crawl.ts'
+      - 'services/seo-agent/src/mcp.ts'
+      - 'services/seo-agent/src/mcp-auth.ts'
+      - 'services/seo-agent/src/index.ts'
+      - 'services/seo-agent/test/mcp-security.test.ts'
       - 'services/seo-agent/env.d.ts'
+      - 'scripts/seo-agent.mjs'
       - 'services/seo-agent/test/crawl.test.ts'
       - 'scripts/seo-agent.mjs'
       - 'config/seo-agent.json'
@@ -41,6 +46,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           AGENT_TOKEN: ${{ secrets.AGENT_TOKEN }}
+          MCP_AGENT_TOKEN: ${{ secrets.MCP_AGENT_TOKEN }}
           INTERNAL_LLMS_KEY: ${{ secrets.INTERNAL_LLMS_KEY }}
           INTERNAL_LLMS_CIPHERTEXT: ${{ secrets.INTERNAL_LLMS_CIPHERTEXT }}
           INTERNAL_LLMS_PROVIDER: ${{ secrets.INTERNAL_LLMS_PROVIDER }}
