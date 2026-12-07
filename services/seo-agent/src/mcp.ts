@@ -7,7 +7,7 @@
  *
  * Connect from Claude Code:
  *   claude mcp add --transport http seo-agent https://<worker-host>/mcp \
- *     --header "Authorization: Bearer <AGENT_TOKEN>"
+ *     --header "Authorization: Bearer <MCP_AGENT_TOKEN>"
  */
 
 import {
@@ -35,6 +35,79 @@ import { VERSION } from './version.js';
 
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const LATEST_VERSION = '2025-06-18';
+const MAX_REQUEST_BYTES = 64 * 1024;
+const REQUEST_BODY_TIMEOUT_MS = 5_000;
+
+class McpRequestError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+async function readMcpJson(request: Request): Promise<unknown> {
+  const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (contentType !== 'application/json') throw new McpRequestError(415, 'application/json required');
+  const declared = request.headers.get('content-length');
+  if (declared !== null && (!/^\\d+$/.test(declared) || Number(declared) > MAX_REQUEST_BYTES)) {
+    throw new McpRequestError(Number(declared) > MAX_REQUEST_BYTES ? 413 : 400, 'invalid or oversized request body');
+  }
+  if (!request.body) throw new McpRequestError(400, 'request body required');
+  const reader = request.body.getReader();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; void reader.cancel().catch(() => {}); }, REQUEST_BODY_TIMEOUT_MS);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (timedOut) throw new McpRequestError(408, 'request body timeout');
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > MAX_REQUEST_BYTES) throw new McpRequestError(413, 'request body too large');
+      chunks.push(part.value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
+    catch { throw new McpRequestError(400, 'invalid JSON body'); }
+  } finally {
+    clearTimeout(timer);
+    try { reader.releaseLock(); } catch { /* reader was cancelled */ }
+  }
+}
+
+function validEnvelope(message: unknown): message is {
+  jsonrpc: '2.0'; id?: string | number; method: string; params?: Record<string, unknown>;
+} {
+  if (!message || typeof message !== 'object' || Array.isArray(message)) return false;
+  const value = message as Record<string, unknown>;
+  if (value.jsonrpc !== '2.0' || typeof value.method !== 'string' || !value.method) return false;
+  if (Object.hasOwn(value, 'id') &&
+      (value.id === null || !(typeof value.id === 'string' || (typeof value.id === 'number' && Number.isFinite(value.id))))) return false;
+  if (value.params !== undefined && (!value.params || typeof value.params !== 'object' || Array.isArray(value.params))) return false;
+  return true;
+}
+
+function invalidArguments(tool: Tool, value: unknown): string | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return 'arguments must be an object';
+  const args = value as Record<string, unknown>;
+  const properties = tool.inputSchema.properties;
+  for (const required of tool.inputSchema.required || []) {
+    if (!Object.hasOwn(args, required)) return `missing required argument: ${required}`;
+  }
+  for (const [key, actual] of Object.entries(args)) {
+    if (!Object.hasOwn(properties, key)) return `unknown argument: ${key}`;
+    const schema = properties[key] as { type?: string; enum?: unknown[] };
+    const valid = schema.type === 'string' ? typeof actual === 'string'
+      : schema.type === 'number' ? typeof actual === 'number' && Number.isFinite(actual)
+      : schema.type === 'integer' ? typeof actual === 'number' && Number.isSafeInteger(actual)
+      : schema.type === 'boolean' ? typeof actual === 'boolean'
+      : true;
+    if (!valid) return `invalid type for argument: ${key}`;
+    if (schema.enum && !schema.enum.includes(actual)) return `invalid value for argument: ${key}`;
+  }
+  return null;
+}
+
 
 type Tool = {
   name: string;
@@ -207,7 +280,8 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
   const origin = request.headers.get('origin');
   if (origin) {
     try {
-      if (new URL(origin).host !== new URL(request.url).host) return new Response('Forbidden', { status: 403 });
+      const supplied = new URL(origin);
+      if (supplied.origin !== origin || supplied.origin !== new URL(request.url).origin) return new Response('Forbidden', { status: 403 });
     } catch {
       return new Response('Forbidden', { status: 403 });
     }
@@ -224,23 +298,22 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
     return new Response('Bad Request: unsupported MCP-Protocol-Version', { status: 400 });
   }
 
-  let message: any;
+  let message: unknown;
   try {
-    message = await request.json();
-  } catch {
+    message = await readMcpJson(request);
+  } catch (error) {
+    if (error instanceof McpRequestError) return rpcError(null, -32600, error.message, error.status);
     return rpcError(null, -32700, 'Parse error', 400);
   }
-  if (Array.isArray(message)) {
-    return rpcError(null, -32600, 'Batching is not supported', 400);
-  }
-
-  // Notifications (no id) — including notifications/initialized — are accepted
-  // with 202 and no body, per the transport spec.
-  if (message.id === undefined || message.id === null) {
-    return new Response(null, { status: 202 });
-  }
-
+  if (!validEnvelope(message)) return rpcError(null, -32600, 'Invalid JSON-RPC request', 400);
   const { id, method, params } = message;
+  // Only the protocol initialization notification is supported. Unknown
+  // notifications are rejected rather than silently acknowledged.
+  if (id === undefined) {
+    return method === 'notifications/initialized'
+      ? new Response(null, { status: 202 })
+      : rpcError(null, -32600, 'Unsupported notification', 400);
+  }
   try {
     switch (method) {
       case 'initialize': {
@@ -259,14 +332,20 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
           tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
         });
       case 'tools/call': {
-        const tool = TOOLS.find((t) => t.name === params?.name);
-        if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+        if (typeof params?.name !== 'string') return rpcError(id, -32602, 'Tool name is required');
+        const tool = TOOLS.find((t) => t.name === params.name);
+        if (!tool) return rpcError(id, -32602, 'Unknown tool');
+        const args = params.arguments === undefined ? {} : params.arguments;
+        const validationError = invalidArguments(tool, args);
+        if (validationError) return rpcError(id, -32602, validationError);
         try {
-          const result = await tool.handler(env, params?.arguments ?? {}, ctx);
+          const result = await tool.handler(env, args as Record<string, any>, ctx);
           return rpcResult(id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
         } catch (err) {
-          // Tool-level failures are results with isError, not protocol errors.
-          const text = err instanceof ApiError ? err.message : err instanceof Error ? err.message : String(err);
+          // Do not return stack traces, SQL details, provider errors, or secrets
+          // to an MCP client. Full diagnostics stay in private Worker logs.
+          console.error(JSON.stringify({ evt: 'mcp_tool_error', tool: tool.name, error: err instanceof Error ? err.message : 'unknown' }));
+          const text = err instanceof ApiError ? err.message : 'Tool execution failed';
           return rpcResult(id, { content: [{ type: 'text', text: `Error: ${text}` }], isError: true });
         }
       }
