@@ -1,0 +1,29 @@
+name: Security gates
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'security/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'security/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-gates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  security-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production deployment restrictions
+        run: python3 security/verify_deploy_gates.py
