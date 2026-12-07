@@ -345,7 +345,7 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
           // Do not return stack traces, SQL details, provider errors, or secrets
           // to an MCP client. Full diagnostics stay in private Worker logs.
           console.error(JSON.stringify({ evt: 'mcp_tool_error', tool: tool.name, error: err instanceof Error ? err.message : 'unknown' }));
-          const text = err instanceof ApiError ? err.message : 'Tool execution failed';
+          const text = 'Tool execution failed';
           return rpcResult(id, { content: [{ type: 'text', text: `Error: ${text}` }], isError: true });
         }
       }
