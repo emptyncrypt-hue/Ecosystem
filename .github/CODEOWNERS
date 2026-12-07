@@ -1,0 +1,4 @@
+# Require the repository owner to review protected paths once CODEOWNERS is enforced by ruleset.
+* @emptyncrypt-hue
+/.github/ @emptyncrypt-hue
+/security/ @emptyncrypt-hue
