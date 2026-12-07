@@ -43,6 +43,23 @@ jobs:
         run: |
           npm run check
           npm run seo:verify
+      - name: Verify edge-delivery audit binding
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const site = JSON.parse(await readFile('config/seo-agent.json', 'utf8'));
+          const raw = await readFile('services/seo-agent/wrangler.jsonc', 'utf8');
+          const generated = JSON.parse(raw.replace(/^\/\/[^\n]*\n/, ''));
+          const bindings = generated.services?.filter(binding => binding.binding === 'SEO_INJECTOR') ?? [];
+          if (site.injectorService) {
+            if (bindings.length !== 1 || bindings[0].service !== site.injectorService) {
+              throw new Error('Configured SEO injector service binding is missing or mismatched.');
+            }
+          } else if (bindings.length) {
+            throw new Error('Unexpected SEO injector binding without a configured service.');
+          }
+          console.log('PASS SEO_INJECTOR service binding matches the site configuration.');
+          NODE
       - name: Provision and deploy the Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
