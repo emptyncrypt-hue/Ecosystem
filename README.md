@@ -46,10 +46,6 @@ Verification includes a real local Worker test with HTTP, D1, KV, approvals, and
 
 The Squarespace connection uses `services/seo-injector`, a route Worker that preserves the public hostname and reads the agent's approved overrides. Run `npm run seo:injector:status` to check the zone, DNS permissions, and records, then `npm run seo:injector:deploy` once the Cloudflare zone is active and the Squarespace DNS records are proxied. Deployment checks those prerequisites before publishing.
 
-## ProtocolHub runtime
-
-A standalone HTTPS intake runtime is maintained in [services/protocolhub](services/protocolhub/README.md). It requires an externally supplied, approved identity-registry JSON Schema and TLS certificate/key files, enforces the 8 MiB streaming request limit, and remains fail-closed with the kill switch active. It is not deployed by CI. The current implementation does not include a production evaluator, durable idempotency store, durable DLQ, IAM provisioning, or Cloud Run ingress adapter.
-
 ## Configuration and documentation
 
 - [Integration verification and deployment prerequisites](docs/integration_verification.md)
