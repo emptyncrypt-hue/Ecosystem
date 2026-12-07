@@ -9,7 +9,7 @@
  *   MCP  (src/mcp.ts):   /mcp — stateless Streamable HTTP for Claude clients
  *
  * REST also supports scoped dashboard sessions. MCP and the private internal
- * document require `Authorization: Bearer <AGENT_TOKEN>` (wrangler secret).
+ * document require the REST bearer; MCP has a separate revocable `MCP_AGENT_TOKEN`.
  */
 
 import {
@@ -37,6 +37,7 @@ import { handleMcp } from './mcp.js';
 import { DASHBOARD_HTML } from './dashboard.js';
 import { INTERNAL_LLMS_PATH, handleInternalLlms, internalLlmsResponse } from './internal-llms.js';
 import { bearerAuthorized, dashboardSessionAuthorized, handleAuth } from './auth.js';
+import { mcpBearerAuthorized } from './mcp-auth.js';
 
 /** Control responses must never enter a browser/shared cache or expose CORS. */
 function privateResponse(response: Response): Response {
@@ -101,10 +102,13 @@ export default {
     // Explicit credentials take precedence: an invalid Authorization header
     // must not silently fall back to an ambient browser session. Neither MCP
     // nor the internal document is included in the dashboard session scope.
-    const bearer = await bearerAuthorized(request, env);
-    const session = !bearer && !request.headers.has('authorization') && dashboardRoute(method, pathname)
+    // MCP uses a dedicated revocable credential; AGENT_TOKEN is intentionally
+    // not accepted on this route. Dashboard cookies remain REST-only.
+    const mcpAuthorized = pathname === '/mcp' && await mcpBearerAuthorized(request, env);
+    const bearer = pathname === '/mcp' ? false : await bearerAuthorized(request, env);
+    const session = !bearer && pathname !== '/mcp' && !request.headers.has('authorization') && dashboardRoute(method, pathname)
       && await dashboardSessionAuthorized(request, env);
-    if (!bearer && !session) {
+    if (pathname === '/mcp' ? !mcpAuthorized : (!bearer && !session)) {
       return pathname === INTERNAL_LLMS_PATH
         ? internalLlmsResponse(request, 401, 'Unauthorized\n')
         : json({ error: 'unauthorized' }, 401);
