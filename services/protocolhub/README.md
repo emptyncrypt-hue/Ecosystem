@@ -25,7 +25,7 @@ export PROTOCOLHUB_TLS_CERT_FILE=/secure/path/server-cert.pem
 export PROTOCOLHUB_TLS_KEY_FILE=/secure/path/server-key.pem
 export HOST=127.0.0.1
 export PORT=3000
-npm run protocolhub:start
+node services/protocolhub/server.mjs
 ```
 
 The key file must be readable only by the service identity. Do not commit private keys, certificates containing private material, schema secrets, or credentials. The process binds HTTPS directly; a reverse proxy or Cloud Run deployment requires a separately reviewed trusted-ingress adapter and must not forward arbitrary client-supplied forwarding headers as proof of HTTPS.
