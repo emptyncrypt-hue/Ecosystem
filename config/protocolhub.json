@@ -6,9 +6,7 @@
   "streamReceipt": {
     "onlyStreamReceipt": "emptyncrypt@Verify AI",
     "exclusiveOnly": true,
-    "prunedAndExcluded": [
-      "[PURGED_EXCLUDED_ADDRESS]"
-    ]
+    "prunedAndExcluded": []
   },
   "enforcedPosture": {
     "electionResultsPublished": false,
@@ -48,9 +46,5 @@
       "least_privilege_iam": true,
       "preserve_killswitch": true
     }
-  },
-  "provenance": {
-    "suppliedConfigDigestSha256": "7319abaebb3d313329223ead63d1a38585e369b7e3651b22de34ef388b7af61a",
-    "note": "Digest refers to the user-supplied pre-correction configuration; recompute after canonical serialization before treating it as the corrected file digest."
   }
 }
