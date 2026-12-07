@@ -290,6 +290,7 @@ export async function runWrangler(args, { rootDir = ROOT, env = process.env, acc
       WRANGLER_LOG_PATH: join(directory, 'wrangler.log'), XDG_CONFIG_HOME: configHome,
       XDG_CACHE_HOME: cacheHome, CI: 'true' };
     delete childEnv.AGENT_TOKEN;
+    delete childEnv.MCP_AGENT_TOKEN;
     for (const name of INTERNAL_LLMS_SECRET_NAMES) delete childEnv[name];
     const binary = join(rootDir, 'services/seo-agent/node_modules/wrangler/bin/wrangler.js');
     await new Promise((done, fail) => {
