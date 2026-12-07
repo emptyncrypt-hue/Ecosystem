@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "executionMode": "dryRun",
+  "homeSafeMode": true,
+  "domain": "https://dunesub.de",
+  "streamReceipt": {
+    "onlyStreamReceipt": "emptyncrypt@Verify AI",
+    "exclusiveOnly": true,
+    "prunedAndExcluded": []
+  },
+  "enforcedPosture": {
+    "electionResultsPublished": false,
+    "routingExposed": false,
+    "telemetrySink": "dashboards_only",
+    "broadcastExternal": false,
+    "broadcastEnabled": true,
+    "retentionCeilingDays": 13140,
+    "nonLeaderApprovalsAllowed": false,
+    "nonLeaderConnectionsAllowed": false,
+    "killswitchActive": true,
+    "devicePolicySynced": true
+  },
+  "protocolhubConfig": {
+    "max_http_payload_size": 8388608,
+    "payload_size_unit": "bytes",
+    "transport": {
+      "scheme": "https",
+      "require_https": true,
+      "allow_plain_http": false,
+      "redirect_http_to_https": false,
+      "validate_tls_certificates": true
+    },
+    "payload_validation": {
+      "validate_json": true,
+      "enforce_identity_registry_schema": true,
+      "reject_oversized_payloads": true,
+      "oversized_response_status": 413
+    },
+    "dead_letter_queue": {
+      "enabled": true,
+      "bounded": true,
+      "store_oversized_payload_body": false
+    },
+    "security": {
+      "idempotency_required": true,
+      "least_privilege_iam": true,
+      "preserve_killswitch": true
+    }
+  }
+}
