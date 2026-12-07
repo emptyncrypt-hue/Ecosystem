@@ -35,7 +35,6 @@
     "seo:injector:deploy": "node --use-env-proxy scripts/seo-injector.mjs deploy",
     "test": "node scripts/run-tests.mjs",
     "check": "npm run test && npm run validate:payload && npm run validate:inventory && npm run security:scan",
-    "seo:auth:smoke": "node scripts/test-seo-auth-runtime.mjs",
-    "protocolhub:start": "node services/protocolhub/server.mjs"
+    "seo:auth:smoke": "node scripts/test-seo-auth-runtime.mjs"
   }
 }
