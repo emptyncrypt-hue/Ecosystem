@@ -49,7 +49,7 @@ jobs:
           import { readFile } from 'node:fs/promises';
           const site = JSON.parse(await readFile('config/seo-agent.json', 'utf8'));
           const raw = await readFile('services/seo-agent/wrangler.jsonc', 'utf8');
-          const generated = JSON.parse(raw.replace(/^\\/\\/[^\\n]*\\n/, ''));
+          const generated = JSON.parse(raw.replace(/^\/\/[^\n]*\n/, ''));
           const bindings = generated.services?.filter(binding => binding.binding === 'SEO_INJECTOR') ?? [];
           if (site.injectorService) {
             if (bindings.length !== 1 || bindings[0].service !== site.injectorService) {
