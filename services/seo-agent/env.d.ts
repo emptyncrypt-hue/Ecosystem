@@ -1,6 +1,8 @@
 /** Secret bindings are provisioned remotely; type checks never need secret values. */
 interface Env {
   AGENT_TOKEN: string;
+  /** Separate bearer credential for MCP; never reuse AGENT_TOKEN. */
+  MCP_AGENT_TOKEN?: string;
   /** Exact canonical HTTPS control-plane origin. Omit to disable passkeys. */
   AUTH_ORIGIN?: string;
   /** Independent random AES-256 key, canonical base64url; Worker secret only. */

@@ -155,6 +155,13 @@ export function requireCredentials(env) {
     throw new Error('Set a separate AGENT_TOKEN through your external secret manager before deploying or checking status.');
   }
   if (cloudflareToken === agentToken) throw new Error('AGENT_TOKEN must differ from CLOUDFLARE_API_TOKEN.');
+  const mcpAgentToken = env.MCP_AGENT_TOKEN;
+  if (mcpAgentToken !== undefined && (typeof mcpAgentToken !== 'string' || mcpAgentToken.length < 32 || /[\r\n]/.test(mcpAgentToken))) {
+    throw new Error('MCP_AGENT_TOKEN, when configured, must be at least 32 characters and contain no line breaks.');
+  }
+  if (mcpAgentToken && (mcpAgentToken === agentToken || mcpAgentToken === cloudflareToken)) {
+    throw new Error('MCP_AGENT_TOKEN must differ from AGENT_TOKEN and CLOUDFLARE_API_TOKEN.');
+  }
   if (/[\r\n]/.test(cloudflareToken) || /[\r\n]/.test(agentToken)) throw new Error('Credential values must not contain line breaks.');
   return { cloudflareToken, agentToken };
 }
@@ -283,6 +290,7 @@ export async function runWrangler(args, { rootDir = ROOT, env = process.env, acc
       WRANGLER_LOG_PATH: join(directory, 'wrangler.log'), XDG_CONFIG_HOME: configHome,
       XDG_CACHE_HOME: cacheHome, CI: 'true' };
     delete childEnv.AGENT_TOKEN;
+    delete childEnv.MCP_AGENT_TOKEN;
     for (const name of INTERNAL_LLMS_SECRET_NAMES) delete childEnv[name];
     const binary = join(rootDir, 'services/seo-agent/node_modules/wrangler/bin/wrangler.js');
     await new Promise((done, fail) => {
@@ -356,6 +364,7 @@ export async function deploy({ rootDir = ROOT, env = process.env, fetchImpl = gl
   await configure({ rootDir });
   const childEnv = { ...env };
   delete childEnv.AGENT_TOKEN;
+  delete childEnv.MCP_AGENT_TOKEN;
   for (const name of INTERNAL_LLMS_SECRET_NAMES) delete childEnv[name];
   const childContext = { rootDir, env: childEnv, accountId: config.accountId };
   progress('Checking the Worker bundle locally.');
@@ -370,7 +379,7 @@ export async function deploy({ rootDir = ROOT, env = process.env, fetchImpl = gl
   // bindings not listed here. An absent optional pair preserves its current
   // remote value; supplied groups are validated and published atomically with
   // an authoritative provider. Opposite-provider remnants are never activated.
-  await withSecretsFile({ AGENT_TOKEN: agentToken, ...internalLlmsSecrets }, filename => wrangler(['deploy', '--secrets-file', filename], childContext));
+  await withSecretsFile({ AGENT_TOKEN: agentToken, ...(env.MCP_AGENT_TOKEN ? { MCP_AGENT_TOKEN: env.MCP_AGENT_TOKEN } : {}), ...internalLlmsSecrets }, filename => wrangler(['deploy', '--secrets-file', filename], childContext));
   progress('Verifying authenticated Worker status.');
   await verifyWorker(url, agentToken, fetchImpl, 3);
   return { url, dashboardUrl: `${url}/dashboard`, siteUrl: config.siteUrl };
@@ -397,7 +406,7 @@ status     Read Cloudflare Worker settings and verify authenticated GET /status.
 
 Deploy/status require Node 24+, CLOUDFLARE_API_TOKEN and a distinct AGENT_TOKEN
 from an external secret manager. Never pass tokens as CLI arguments or config.
-Internal document settings are optional and stored only as Worker secrets.
+Set MCP_AGENT_TOKEN (at least 32 random characters) as a separate optional Worker secret to enable MCP; it must differ from AGENT_TOKEN. Without it, MCP remains disabled. Internal document settings are optional and stored only as Worker secrets.
 Supply the AES key/ciphertext pair to select software encryption, or select
 INTERNAL_LLMS_PROVIDER=yubikey-piv with the complete independent bridge group.
 Mixing groups is rejected. Omitting every setting retains the remote provider.
@@ -428,7 +437,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     // All expected errors are ours and exclude raw upstream/child responses.
     // Redact again at the final boundary in case a future error contains a value.
     let message = error instanceof Error ? error.message : 'SEO command failed.';
-    for (const value of [process.env.CLOUDFLARE_API_TOKEN, process.env.AGENT_TOKEN, ...INTERNAL_LLMS_SECRET_NAMES.map(name => process.env[name])]) {
+    for (const value of [process.env.CLOUDFLARE_API_TOKEN, process.env.AGENT_TOKEN, process.env.MCP_AGENT_TOKEN, ...INTERNAL_LLMS_SECRET_NAMES.map(name => process.env[name])]) {
       if (value) message = message.split(value).join('[REDACTED]');
     }
     process.stderr.write(`SEO: ${message}\n`);
