@@ -555,10 +555,12 @@ no SSE/sessions, zero dependencies). Connect from Claude Code:
 
 ```sh
 claude mcp add --transport http seo-agent https://<worker-host>/mcp \
-  --header "Authorization: Bearer <AGENT_TOKEN>"
+  --header "Authorization: Bearer <MCP_AGENT_TOKEN>"
 ```
 
-Any Claude session can then drive the agent conversationally — "what did the SEO
+Set a dedicated random `MCP_AGENT_TOKEN` Worker secret (minimum 32 characters), distinct from `AGENT_TOKEN` and the Cloudflare API token. The deploy workflow accepts it from the `MCP_AGENT_TOKEN` GitHub Actions secret; if it is absent, MCP access fails closed. MCP never accepts the REST `AGENT_TOKEN`. Rotate or revoke the MCP credential independently.
+
+Any authorized MCP session can then drive the agent conversationally — "what did the SEO
 agent find overnight?", "approve proposal 7", "draft me three alternatives for
 /press", "which AI bots crawled us this week?", "did change 12 help or hurt?" —
 via the 18 tools: `seo_status`, `run_pipeline`, `list_findings`, `dismiss_finding`,
@@ -606,7 +608,8 @@ default or is optional. See `wrangler.example.jsonc` for the annotated template.
 | Var / secret | Required | Meaning |
 | --- | --- | --- |
 | `SITE_URL` (var) | ✓ | Origin to crawl and manage |
-| `AGENT_TOKEN` (secret) | ✓ | Bearer API/MCP token and dashboard recovery/enrollment credential |
+| `AGENT_TOKEN` (secret) | ✓ | REST API and dashboard recovery/enrollment credential |
+| `MCP_AGENT_TOKEN` (secret) | | Separate MCP-only bearer credential; minimum 32 random characters; absent = MCP disabled |
 | `AUTH_ORIGIN` (var) | | Exact HTTPS control origin enabling passkeys and browser sessions |
 | `SITE_NAME` (var) | | Brand/site name for the AI prompt (defaults to the hostname) |
 | `SITE_DESCRIPTION` (var) | | One clause describing the site, woven into the drafting prompt |
