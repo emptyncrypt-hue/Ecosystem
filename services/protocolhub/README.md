@@ -38,3 +38,13 @@ The key file must be readable only by the service identity. Do not commit privat
 ## Deliberately not implemented
 
 There is no production evaluator, persistent/distributed idempotency store, durable DLQ, IAM policy, device-policy propagation, or cloud deployment in this change. The config requires idempotency, but no request can reach an evaluator while the kill switch is active. Before enabling evaluation, provide a reviewed evaluator and an atomic, durable idempotency adapter (claim/replay/conflict/complete semantics), the authoritative registry schema, and an ingress/IAM deployment design. Do not disable the kill switch as part of this PR.
+
+
+## Hosting profiles
+
+Two deployment profiles are now provided; choose the one matching the target environment:
+
+- **Standalone HTTPS:** continue using `server.mjs` with TLS 1.3 and the systemd example.
+- **Google Cloud Run:** use `cloudrun-adapter.mjs` and the container `Dockerfile`. Cloud Run terminates public TLS; the adapter accepts HTTP only on the private platform-to-container hop and refuses to start outside Cloud Run. Restrict ingress to `internal-and-cloud-load-balancing`, require IAM authentication, and front external access with a reviewed HTTPS load balancer.
+
+See [hosting.md](./hosting.md) for deployment prerequisites and operator verification. These are implementation artifacts only: no cloud resources or standalone host have been provisioned, and no deployment or traffic cutover has occurred.

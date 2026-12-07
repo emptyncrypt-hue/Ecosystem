@@ -1,0 +1,24 @@
+[Unit]
+Description=Dune-sub ProtocolHub standalone HTTPS intake
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=protocolhub
+Group=protocolhub
+WorkingDirectory=/opt/dunesub-ecosystem
+EnvironmentFile=/etc/protocolhub/protocolhub.env
+ExecStart=/usr/bin/node /opt/dunesub-ecosystem/services/protocolhub/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/protocolhub
+UMask=0077
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
