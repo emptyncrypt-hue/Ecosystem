@@ -318,7 +318,7 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
     switch (method) {
       case 'initialize': {
         const requested = params?.protocolVersion;
-        const protocolVersion = SUPPORTED_VERSIONS.includes(requested) ? requested : LATEST_VERSION;
+        const protocolVersion = typeof requested === 'string' && SUPPORTED_VERSIONS.includes(requested) ? requested : LATEST_VERSION;
         return rpcResult(id, {
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
