@@ -14,7 +14,7 @@ on:
       region:
         description: Cloud Run region
         required: true
-        default: europe-west1
+        default: europe-west3
         type: string
 
 permissions:
@@ -63,12 +63,12 @@ jobs:
             echo "Image must be the telemetry-verified plammih image in europe-west1/dunesub-artifact-repo." >&2
             exit 1
           }
-          [[ "$SERVICE_NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || {
-            echo "Invalid Cloud Run service name." >&2
+          [[ "$SERVICE_NAME" == "plammih" ]] || {
+            echo "Production deployment is restricted to the approved plammih service." >&2
             exit 1
           }
-          [[ "$REGION" =~ ^[a-z]+-[a-z]+[0-9]+$ ]] || {
-            echo "Invalid Google Cloud region." >&2
+          [[ "$REGION" == "europe-west3" ]] || {
+            echo "Production deployment is restricted to the active europe-west3 replica region." >&2
             exit 1
           }
           [[ "$ARTIFACT_REGISTRY_REPOSITORY" =~ ^[a-z][a-z0-9-]{0,62}[a-z0-9]$ ]] || { echo "Invalid Artifact Registry repository variable." >&2; exit 1; }
