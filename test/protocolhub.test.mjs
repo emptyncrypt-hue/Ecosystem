@@ -118,3 +118,15 @@ test('unsupported JSON Schema keywords fail closed at startup', () => {
     /Unsupported JSON Schema keyword/
   );
 });
+
+test('chunked payloads are capped while streaming without retaining their body', async () => {
+  const handler = createProtocolHubHandler({ config, schema });
+  const oversized = Buffer.alloc(8_388_609, 0x61);
+  const response = await send(handler, {
+    headers: { 'content-type': 'application/json' },
+    body: oversized
+  });
+  assert.equal(response.status, 413);
+  assert.equal(response.json().limitBytes, 8388608);
+  assert.equal(response.body.includes('aaaa'), false);
+});
