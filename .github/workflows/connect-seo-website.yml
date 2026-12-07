@@ -1,6 +1,17 @@
 name: Connect DuneSub website to SEO agent
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/seo-injector/**'
+      - 'scripts/seo-injector.mjs'
+      - 'scripts/test-seo-injector-runtime.mjs'
+      - 'package.json'
+      - 'services/seo-agent/package.json'
+      - 'services/seo-agent/package-lock.json'
+      - '.github/workflows/connect-seo-website.yml'
   workflow_dispatch:
 
 permissions:
