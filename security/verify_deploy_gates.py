@@ -37,7 +37,7 @@ for filename, required in checks.items():
             print(f"PASS {filename}: {label}")
 
 cloud_run = Path(".github/workflows/deploy-cloud-run.yml").read_text(encoding="utf-8")
-if not re.search(r"@sha256:\\[a-f0-9\\]\\{64\\}", cloud_run):
+if not re.search(r"@sha256:\[a-f0-9\]\{64\}", cloud_run):
     errors.append("deploy-cloud-run.yml: immutable image digest validation")
 
 if errors:
