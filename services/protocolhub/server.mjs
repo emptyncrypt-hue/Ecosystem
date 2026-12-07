@@ -20,14 +20,17 @@ function assertConfig(config) {
       p.transport?.scheme !== 'https' ||
       p.transport?.require_https !== true ||
       p.transport?.allow_plain_http !== false ||
+      p.transport?.redirect_http_to_https !== false ||
       p.transport?.validate_tls_certificates !== true ||
       p.payload_validation?.validate_json !== true ||
       p.payload_validation?.enforce_identity_registry_schema !== true ||
       p.payload_validation?.reject_oversized_payloads !== true ||
       p.payload_validation?.oversized_response_status !== 413 ||
+      p.dead_letter_queue?.enabled !== true ||
       p.dead_letter_queue?.bounded !== true ||
       p.dead_letter_queue?.store_oversized_payload_body !== false ||
       p.security?.idempotency_required !== true ||
+      p.security?.least_privilege_iam !== true ||
       p.security?.preserve_killswitch !== true) {
     throw new Error('ProtocolHub security configuration is missing or weaker than the approved baseline.');
   }
@@ -44,6 +47,7 @@ function checkSchemaDefinition(schema, at = '$schema') {
   }
   for (const [key, value] of Object.entries(schema)) {
     if (!SUPPORTED_SCHEMA_KEYS.has(key)) throw new Error(`Unsupported JSON Schema keyword "${key}" at ${at}; refusing partial validation.`);
+    if (key === 'pattern') { try { new RegExp(value, 'u'); } catch { throw new Error('Invalid pattern at ' + at + '.'); } }
     if (key === 'properties') {
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Invalid properties at ${at}.`);
       for (const [name, child] of Object.entries(value)) checkSchemaDefinition(child, `${at}.properties.${name}`);
