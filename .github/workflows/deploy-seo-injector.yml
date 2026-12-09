@@ -34,6 +34,15 @@ jobs:
         run: npm run seo:install
       - name: Verify injector bundle without production credentials
         run: npm run seo:injector:build
+      - name: Validate production Cloudflare credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN. Add it as an Actions secret to the seo-production environment (Settings > Environments > seo-production > Environment secrets). Use a scoped token with Workers Scripts:Edit, Workers Routes:Edit, Workers KV Storage:Read, and Zone:Read for dunesub.de. Do not paste the token into workflow YAML or commit it."
+            exit 1
+          fi
+          echo "Cloudflare credential is present; token value is not displayed."
       - name: Verify all production gates (read-only)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
