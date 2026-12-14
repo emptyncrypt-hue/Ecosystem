@@ -77,4 +77,4 @@ if ($RequireAllControls -and @($evidence.controls.Values | Where-Object { $_ -ne
   exit 2
 }
 
-Write-Output "Endpoint posture evidence written to $OutputPath"
+Write-Output "Endpoint posture evidence written to $fullOutputPath"
