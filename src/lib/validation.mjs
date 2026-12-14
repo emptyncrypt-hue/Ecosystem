@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { findCredentialFindings } from './security-scan.mjs';
+import { asyncSha256, mapLimit } from './async-hash.mjs';
 
 const POLICY_PATH = 'config/gateway-policies.json';
 const MANIFEST_PATH = 'docs/source_manifest.json';
@@ -125,6 +126,7 @@ export async function validateRepository(rootDir = process.cwd()) {
   const entries = [...manifest.documents, ...manifest.source_files];
   if (entries.length > policies.limits.maxFiles) return { ok: false, errors: ['Source manifest exceeds the policy file limit.'], filesChecked: 0 };
   const seen = new Set();
+  const candidates = [];
   let total = 0;
   let filesChecked = 0;
   for (const entry of entries) {
@@ -139,16 +141,28 @@ export async function validateRepository(rootDir = process.cwd()) {
       errors.push(`Invalid integrity metadata: ${entry.path}`);
       continue;
     }
+    candidates.push(entry);
+  }
+  const results = await mapLimit(candidates, 4, async entry => {
     try {
       const data = await readRepositoryFile(rootDir, entry.path, policies.limits.maxFileBytes);
-      total += data.length;
-      if (data.length > policies.limits.maxFileBytes) errors.push(`File exceeds byte limit: ${entry.path}`);
-      if (data.length !== entry.size_bytes) errors.push(`Byte count mismatch: ${entry.path}`);
-      if (sha256(data) !== entry.sha256) errors.push(`SHA-256 mismatch: ${entry.path}`);
-      filesChecked++;
+      const digest = await asyncSha256(data);
+      return { entry, size: data.length, digest };
     } catch (error) {
-      errors.push(`Unreadable source artifact: ${entry.path} (${error.code || error.message})`);
+      return { entry, error };
     }
+  });
+  for (const result of results) {
+    const { entry } = result;
+    if (result.error) {
+      errors.push(`Unreadable source artifact: ${entry.path} (${result.error.code || result.error.message})`);
+      continue;
+    }
+    total += result.size;
+    if (result.size > policies.limits.maxFileBytes) errors.push(`File exceeds byte limit: ${entry.path}`);
+    if (result.size !== entry.size_bytes) errors.push(`Byte count mismatch: ${entry.path}`);
+    if (result.digest !== entry.sha256) errors.push(`SHA-256 mismatch: ${entry.path}`);
+    filesChecked++;
   }
   if (total > policies.limits.maxTotalBytes) errors.push('Source artifacts exceed the total byte limit.');
   return { ok: errors.length === 0, errors, filesChecked };
