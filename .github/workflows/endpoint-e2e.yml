@@ -1,0 +1,46 @@
+name: Endpoint governance E2E contract
+
+on:
+  push:
+    paths:
+      - 'scripts/endpoint-inventory.ps1'
+      - 'scripts/validate-endpoint-evidence.mjs'
+      - 'test/endpoint-evidence.test.mjs'
+      - '.github/workflows/endpoint-e2e.yml'
+  pull_request:
+    paths:
+      - 'scripts/endpoint-inventory.ps1'
+      - 'scripts/validate-endpoint-evidence.mjs'
+      - 'test/endpoint-evidence.test.mjs'
+      - '.github/workflows/endpoint-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate endpoint evidence contract and negative cases
+        run: node --test test/endpoint-evidence.test.mjs
+
+  windows-inventory-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect non-strict runner posture (no secrets or serial numbers)
+        shell: pwsh
+        run: |
+          ./scripts/endpoint-inventory.ps1 -DeviceAlias "github-windows-runner" -OutputPath "$env:RUNNER_TEMP/endpoint-evidence.json"
+      - name: Validate generated evidence schema
+        shell: pwsh
+        run: |
+          node ./scripts/validate-endpoint-evidence.mjs "$env:RUNNER_TEMP/endpoint-evidence.json"
