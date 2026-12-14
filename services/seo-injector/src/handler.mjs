@@ -9,6 +9,7 @@
 import { handleTelemetryRequest } from './telemetry.mjs';
 import { telemetryBroadcast, telemetryBroadcastScript, TELEMETRY_BROADCAST_JS } from './telemetry-broadcast.mjs';
 import { renderPublicRoute } from './public-routes.mjs';
+import { listSpaceStreams } from './space-streams.mjs';
 
 import {
   CANONICAL_HOME, PLATFORM_CSS, PLATFORM_CSS_PATH, SOCIAL_IMAGE,
@@ -295,10 +296,17 @@ export async function handleRequest(request, env, {
     } });
   }
   if (url.pathname.startsWith('/api/telemetry/')) return handleTelemetryRequest(request, env);
-  if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
+  if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/space-live', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
     const page = renderPublicRoute(url.pathname);
     if (page && request.method === 'HEAD') return new Response(null, { status: page.status, headers: page.headers });
     if (page) return withTelemetryBroadcast(page);
+  }
+  if (url.pathname === '/api/space/streams' && ['GET', 'HEAD'].includes(request.method)) {
+    const body = JSON.stringify({ status: 'ok', streams: listSpaceStreams() });
+    return new Response(request.method === 'HEAD' ? null : body, { headers: {
+      'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300',
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
+    } });
   }
 
   // Private llms.txt is available only on the authenticated control Worker.
