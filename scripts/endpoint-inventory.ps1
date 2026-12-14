@@ -67,10 +67,11 @@ $evidence = [ordered]@{
   hardwareAttestation = 'not-performed'
 }
 
-$directory = Split-Path -Parent $OutputPath
+$fullOutputPath = [System.IO.Path]::GetFullPath($OutputPath)
+$directory = Split-Path -Parent $fullOutputPath
 if ($directory) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
 $json = $evidence | ConvertTo-Json -Depth 8
-[System.IO.File]::WriteAllText((Join-Path (Get-Location) $OutputPath), $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText($fullOutputPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
 
 if ($RequireAllControls -and @($evidence.controls.Values | Where-Object { $_ -ne 'enabled' }).Count -gt 0) {
   Write-Error 'Endpoint compliance failed: one or more required controls are disabled or unknown.'
