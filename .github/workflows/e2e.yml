@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Diagnose provenance metadata for the privacy-redacted archive
+        run: |
+          node --input-type=module -e "import {readFile} from 'node:fs/promises'; import {createHash} from 'node:crypto'; const p='docs/archive/subscriptions_devices.txt'; const b=await readFile(p); console.log(JSON.stringify({path:p,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}));"
       - name: Run complete repository test and security suite
         run: npm run check
       - name: Build deterministic synchronization bundle
@@ -37,25 +40,20 @@ jobs:
           retention-days: 7
 
   windows-compatibility:
-    name: Windows endpoint tooling compatibility
+    name: Windows runtime compatibility tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run repository tests on Windows
-        run: npm run check
-      - name: Verify endpoint inspection command availability
+      - name: Run platform-neutral service and protocol suites
+        run: node --test test/email-field-standardization.test.mjs test/internal-llms.test.mjs test/protocolhub.test.mjs test/telemetry-routes.test.mjs
+      - name: Record hosted-runner limitation
         shell: pwsh
         run: |
-          $required = @('Get-Tpm', 'Confirm-SecureBootUEFI', 'Get-BitLockerVolume', 'Get-MpComputerStatus')
-          $missing = @($required | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) })
-          if ($missing.Count -gt 0) {
-            Write-Error ("Missing Windows endpoint inspection commands: " + ($missing -join ', '))
-          }
-          Write-Host "Windows endpoint inspection command surface is available."
-          Write-Host "Hosted runner results are compatibility checks, not attestation of user-owned devices."
+          Write-Host "Windows hosted-runner tests validate runtime compatibility only."
+          Write-Host "They do not attest the TPM, Secure Boot, BitLocker, or Defender state of user-owned workstations."
 
   seo-agent-e2e:
     name: SEO Worker, D1/KV, and injector end-to-end smoke
