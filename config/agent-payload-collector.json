@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": "1.5.2",
+  "executionMode": "dryRun",
+  "loopbackOnly": true,
+  "host": "127.0.0.1",
+  "port": 8545,
+  "upstreamRpc": "http://127.0.0.1:8546",
+  "walletAllowlist": [
+    "0x5D57905D2b0d57f70B6dB285C2df0760E9cB9eAf"
+  ],
+  "allowedMethods": [
+    "eth_chainId",
+    "eth_accounts",
+    "eth_getBalance",
+    "eth_getTransactionCount",
+    "eth_getBlockByNumber",
+    "eth_getBlockByHash",
+    "eth_getTransactionByHash",
+    "eth_getTransactionReceipt",
+    "net_version",
+    "web3_clientVersion"
+  ],
+  "deniedMethods": [
+    "eth_sendTransaction",
+    "eth_sendRawTransaction",
+    "eth_sign",
+    "eth_signTransaction",
+    "personal_sign",
+    "wallet_requestPermissions"
+  ],
+  "killswitchActive": true,
+  "maxRequestBytes": 65536
+}
