@@ -30,5 +30,13 @@
     "wallet_requestPermissions"
   ],
   "killswitchActive": true,
-  "maxRequestBytes": 65536
+  "maxRequestBytes": 65536,
+  "portfolioRepository": "plamenrmihaylov-stack/plammih",
+  "webhook": {
+    "enabled": false,
+    "inboundPath": "/webhooks/github",
+    "outboundUrlEnv": "PLAMMIH_WEBHOOK_URL",
+    "secretEnv": "DUNESUB_WEBHOOK_SECRET",
+    "maxRequestBytes": 65536
+  }
 }

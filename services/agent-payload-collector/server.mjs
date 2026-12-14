@@ -3,6 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { deliverWebhook, validatePortfolioEvent, verifyWebhook, PORTFOLIO_REPOSITORY } from './webhook.mjs';
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -13,6 +14,8 @@ export function validateConfig(config) {
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) throw new Error('Invalid collector port');
   if (!ADDRESS.test(config.walletAllowlist?.[0] ?? '')) throw new Error('Invalid wallet address');
   if (!Array.isArray(config.allowedMethods) || !Array.isArray(config.deniedMethods)) throw new Error('Invalid method policy');
+  if (config.portfolioRepository !== PORTFOLIO_REPOSITORY) throw new Error('Portfolio repository mismatch');
+  if (!config.webhook || typeof config.webhook !== 'object' || typeof config.webhook.secretEnv !== 'string' || typeof config.webhook.outboundUrlEnv !== 'string') throw new Error('Invalid webhook configuration');
   return config;
 }
 
@@ -33,6 +36,11 @@ export function createCollectorHandler(config, fetchImpl = globalThis.fetch) {
     if (req.url === '/health' && req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ status: 'ok', policyVersion: config.policyVersion, executionMode: config.executionMode, killswitchActive: true, signingEnabled: false }));
+      return;
+    }
+    if (req.url === '/health/webhook' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok', enabled: config.webhook?.enabled === true, repository: config.portfolioRepository ?? PORTFOLIO_REPOSITORY }));
       return;
     }
     if (req.url !== '/rpc' || req.method !== 'POST') {
@@ -81,6 +89,86 @@ export function createCollectorHandler(config, fetchImpl = globalThis.fetch) {
     } catch {
       res.writeHead(502, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32003, message: 'Anvil upstream unavailable' }, id: payload.id ?? null }));
+    }
+    if (req.url === config.webhook?.inboundPath && req.method === 'POST') {
+      if (config.webhook.enabled !== true) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'WEBHOOKS_DISABLED' }));
+        return;
+      }
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > (config.webhook.maxRequestBytes ?? config.maxRequestBytes)) {
+          res.writeHead(413, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'PAYLOAD_TOO_LARGE' }));
+          return;
+        }
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      const body = Buffer.concat(chunks, bytes);
+      const secret = process.env[config.webhook.secretEnv];
+      const signature = req.headers['x-hub-signature-256'];
+      if (!verifyWebhook(body, signature, secret)) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'INVALID_WEBHOOK_SIGNATURE' }));
+        return;
+      }
+      let event;
+      try { event = JSON.parse(body.toString('utf8')); } catch {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'INVALID_JSON' }));
+        return;
+      }
+      try { validatePortfolioEvent({ ...event, eventType: req.headers['x-github-event'] }); } catch (error) {
+        res.writeHead(422, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'INVALID_PORTFOLIO_EVENT' }));
+        return;
+      }
+      res.writeHead(202, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ accepted: true, repository: config.portfolioRepository ?? PORTFOLIO_REPOSITORY }));
+      return;
+    }
+    if (req.url === '/webhooks/deliver' && req.method === 'POST') {
+      if (config.webhook?.enabled !== true) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'WEBHOOKS_DISABLED' }));
+        return;
+      }
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > (config.webhook.maxRequestBytes ?? config.maxRequestBytes)) {
+          res.writeHead(413, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'PAYLOAD_TOO_LARGE' }));
+          return;
+        }
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      let event;
+      try { event = JSON.parse(Buffer.concat(chunks, bytes).toString('utf8')); } catch {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'INVALID_JSON' }));
+        return;
+      }
+      if (typeof event.eventType !== 'string') {
+        res.writeHead(422, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'EVENT_TYPE_REQUIRED' }));
+        return;
+      }
+      try {
+        const secret = process.env[config.webhook.secretEnv];
+        const url = process.env[config.webhook.outboundUrlEnv];
+        const result = await deliverWebhook({ url, secret, eventType: event.eventType, event });
+        res.writeHead(202, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(result));
+      } catch (error) {
+        res.writeHead(502, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'WEBHOOK_DELIVERY_FAILED' }));
+      }
+      return;
     }
   };
 }
