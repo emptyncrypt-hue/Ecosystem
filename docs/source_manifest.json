@@ -187,10 +187,11 @@
       "revision_id": "AHj4eMQa5Fvq3jfphD8hAmfMx3nOac3k2TuCEmZWzuCzare7aJMkHnd2--CUukVCXFVtkiPPqT_G-SeNM4r3xs_G0a04LzhHITyADOBxCw",
       "caveats": [
         "Native Google Docs paragraph boundaries and soft line breaks are normalized to LF. Plain text preserves wording; native formatting, table geometry, and list bullets are not reconstructed.",
-        "Deployment, synchronization, identity-validation, and runtime-status claims are source-document assertions, not independently verified execution evidence."
+        "Deployment, synchronization, identity-validation, and runtime-status claims are source-document assertions, not independently verified execution evidence.",
+        "A personal calendar identity reference was removed in the 2026-12-11 privacy cleanup; this digest and byte count describe the current redacted archive."
       ],
-      "size_bytes": 3042,
-      "sha256": "b3147adaa7997cc7237c77840cacaa80b2e1ddbd6cced644c0f98e3b226e39e2"
+      "size_bytes": 2821,
+      "sha256": "af87a9e084b4ea93e713b5be0fa29c1d2a8be9e5ad37fec9de321119c492aad2"
     }
   ],
   "source_files": [
