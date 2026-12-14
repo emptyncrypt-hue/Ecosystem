@@ -1,6 +1,8 @@
 name: DUNE-SUB End-to-End Validation
 
 on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
