@@ -36,7 +36,7 @@
     "test": "node scripts/run-tests.mjs",
     "check": "npm run test && npm run validate:payload && npm run validate:inventory && npm run security:scan",
     "seo:auth:smoke": "node scripts/test-seo-auth-runtime.mjs",
-    "agent-payload:test": "node --test test/agent-payload-collector.test.mjs",
+    "agent-payload:test": "node --test test/agent-payload-collector.test.mjs test/webhook.test.mjs",
     "agent-payload:start": "powershell -ExecutionPolicy Bypass -File scripts/start-agent-payload-collector.ps1"
   }
 }

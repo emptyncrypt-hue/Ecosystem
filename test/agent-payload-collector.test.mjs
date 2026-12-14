@@ -7,6 +7,8 @@ const config = {
   schemaVersion: 1, policyVersion: '1.5.2', executionMode: 'dryRun', loopbackOnly: true,
   host: '127.0.0.1', port: 8545, upstreamRpc: 'http://127.0.0.1:8546',
   walletAllowlist: ['0x5D57905D2b0d57f70B6dB285C2df0760E9cB9eAf'],
+  portfolioRepository: 'plamenrmihaylov-stack/plammih',
+  webhook: { enabled: false, inboundPath: '/webhooks/github', secretEnv: 'DUNESUB_WEBHOOK_SECRET', outboundUrlEnv: 'PLAMMIH_WEBHOOK_URL', maxRequestBytes: 65536 },
   allowedMethods: ['eth_chainId', 'eth_getBalance'],
   deniedMethods: ['eth_sendTransaction', 'eth_sendRawTransaction'],
   killswitchActive: true, maxRequestBytes: 65536

@@ -24,3 +24,13 @@ npm run agent-payload:start
 ```
 
 The collector serves `GET /health` and `POST /rpc` on `http://127.0.0.1:8545`.
+
+## Portfolio webhook integration
+
+Set `DUNESUB_WEBHOOK_SECRET` and `PLAMMIH_WEBHOOK_URL`, then set `webhook.enabled` to `true` in the collector configuration.
+
+- `POST /webhooks/github` accepts signed GitHub-style events only for `plamenrmihaylov-stack/plammih`.
+- `POST /webhooks/deliver` sends a signed HTTPS event to the configured portfolio receiver.
+- `GET /health/webhook` reports webhook activation and repository scope.
+
+Outbound delivery uses HMAC-SHA256 and rejects plaintext HTTP targets. See [the portfolio webhook guide](../../docs/portfolio-webhooks.md).
