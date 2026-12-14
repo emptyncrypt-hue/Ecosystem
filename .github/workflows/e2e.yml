@@ -28,6 +28,8 @@ jobs:
           node --input-type=module -e "import {readFile} from 'node:fs/promises'; import {createHash} from 'node:crypto'; const p='docs/archive/subscriptions_devices.txt'; const b=await readFile(p); console.log(JSON.stringify({path:p,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}));"
       - name: Run complete repository test and security suite
         run: npm run check
+      - name: Run endpoint evidence contract tests
+        run: node --test test/endpoint-evidence.test.mjs
       - name: Build deterministic synchronization bundle
         run: npm run sync -- --output dist/ecosystem-sync.json
       - name: Validate synchronization bundle
@@ -49,10 +51,17 @@ jobs:
           node-version: "22"
       - name: Run platform-neutral service and protocol suites
         run: node --test test/email-field-standardization.test.mjs test/internal-llms.test.mjs test/protocolhub.test.mjs test/telemetry-routes.test.mjs
+      - name: Collect non-strict Windows runner posture (no secrets or serial numbers)
+        shell: pwsh
+        run: |
+          ./scripts/endpoint-inventory.ps1 -DeviceAlias "github-windows-runner" -OutputPath "$env:RUNNER_TEMP/endpoint-evidence.json"
+      - name: Validate generated endpoint evidence schema
+        shell: pwsh
+        run: node ./scripts/validate-endpoint-evidence.mjs "$env:RUNNER_TEMP/endpoint-evidence.json"
       - name: Record hosted-runner limitation
         shell: pwsh
         run: |
-          Write-Host "Windows hosted-runner tests validate runtime compatibility only."
+          Write-Host "Windows hosted-runner tests validate runtime compatibility and evidence format only."
           Write-Host "They do not attest the TPM, Secure Boot, BitLocker, or Defender state of user-owned workstations."
 
   seo-agent-e2e:
