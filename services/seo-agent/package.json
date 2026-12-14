@@ -19,6 +19,7 @@
     "build": "wrangler deploy --dry-run --outdir dist"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "typescript": "^5.8.3",
     "vitest": "^4.1.10",
     "wrangler": "^4.45.4"
