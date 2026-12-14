@@ -1,0 +1,112 @@
+name: DUNE-SUB End-to-End Validation
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dunesub-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core-e2e:
+    name: Core integration, integrity, and sync bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Diagnose provenance metadata for the privacy-redacted archive
+        run: |
+          node --input-type=module -e "import {readFile} from 'node:fs/promises'; import {createHash} from 'node:crypto'; const p='docs/archive/subscriptions_devices.txt'; const b=await readFile(p); console.log(JSON.stringify({path:p,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}));"
+      - name: Run complete repository test and security suite
+        run: npm run check
+      - name: Run endpoint evidence contract tests
+        run: node --test test/endpoint-evidence.test.mjs
+      - name: Build deterministic synchronization bundle
+        run: npm run sync -- --output dist/ecosystem-sync.json
+      - name: Validate synchronization bundle
+        run: npm run validate:payload -- --bundle dist/ecosystem-sync.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dunesub-e2e-sync-bundle
+          path: dist/ecosystem-sync.json
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-compatibility:
+    name: Windows runtime compatibility tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run platform-neutral service and protocol suites
+        run: node --test test/email-field-standardization.test.mjs test/internal-llms.test.mjs test/protocolhub.test.mjs test/telemetry-routes.test.mjs
+      - name: Collect non-strict Windows runner posture (no secrets or serial numbers)
+        shell: pwsh
+        run: |
+          ./scripts/endpoint-inventory.ps1 -DeviceAlias "github-windows-runner" -OutputPath "$env:RUNNER_TEMP/endpoint-evidence.json"
+      - name: Validate generated endpoint evidence schema
+        shell: pwsh
+        run: node ./scripts/validate-endpoint-evidence.mjs "$env:RUNNER_TEMP/endpoint-evidence.json"
+      - name: Record hosted-runner limitation
+        shell: pwsh
+        run: |
+          Write-Host "Windows hosted-runner tests validate runtime compatibility and evidence format only."
+          Write-Host "They do not attest the TPM, Secure Boot, BitLocker, or Defender state of user-owned workstations."
+
+  seo-agent-e2e:
+    name: SEO Worker, D1/KV, and injector end-to-end smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: services/seo-agent/package-lock.json
+      - name: Install pinned Worker dependencies
+        run: npm run seo:install
+      - name: Verify SEO agent runtime and authorization
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_LOG_PATH: ${{ runner.temp }}/seo-agent-wrangler.log
+          XDG_CONFIG_HOME: ${{ runner.temp }}/seo-agent-config
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME/.wrangler"
+          npm run seo:verify
+      - name: Build and smoke-test Squarespace injector
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_LOG_PATH: ${{ runner.temp }}/seo-injector-wrangler.log
+          XDG_CONFIG_HOME: ${{ runner.temp }}/seo-injector-config
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME/.wrangler"
+          npm run seo:injector:build
+          npm run seo:injector:smoke
+
+  gate-summary:
+    name: End-to-end acceptance summary
+    if: always()
+    needs: [core-e2e, windows-compatibility, seo-agent-e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every E2E job to pass
+        env:
+          CORE: ${{ needs.core-e2e.result }}
+          WINDOWS: ${{ needs.windows-compatibility.result }}
+          SEO: ${{ needs.seo-agent-e2e.result }}
+        run: |
+          printf 'Core E2E: %s\\nWindows compatibility: %s\\nSEO E2E: %s\\n' "$CORE" "$WINDOWS" "$SEO"
+          test "$CORE" = success
+          test "$WINDOWS" = success
+          test "$SEO" = success
