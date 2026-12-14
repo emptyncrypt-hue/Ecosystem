@@ -24,6 +24,7 @@ const SQUARESPACE_ALIAS = 'sepia-carnation-yj5e.squarespace.com';
 export const MAX_HTML_BYTES = 2 * 1024 * 1024;
 export const MAX_SOCIAL_BYTES = 2 * 1024 * 1024;
 const PROCESSING_TIMEOUT_MS = 2_000;
+const TELEMETRY_BROADCAST_ROUTES = new Set(['/services', '/gallery']);
 
 function isPrivateLlmsPath(pathname) {
   // Decode once with a bounded input. The URL parser has already normalized
@@ -150,9 +151,7 @@ async function platformHomepage(origin, override, signal) {
   const bytes = await readBounded(origin.clone(), signal);
   const html = new TextDecoder().decode(bytes);
   if (hasPrivacyGate(origin, html)) return origin;
-  const body = renderPlatform(override ?? {})
-    .replace('</main>', telemetryBroadcast() + '</main>')
-    .replace('</body>', telemetryBroadcastScript() + '</body>');
+  const body = renderPlatform(override ?? {});
   if (new TextEncoder().encode(body).byteLength > MAX_HTML_BYTES) throw new Error('Platform output exceeds limit');
   return replacement(origin, body, {
     'content-type': 'text/html; charset=utf-8',
@@ -271,7 +270,8 @@ async function rewrite(origin, override, signal, makeRewriter) {
 }
 
 /** Dependencies are injectable for offline tests; production uses fetch(request). */
-async function withTelemetryBroadcast(response) {
+async function withTelemetryBroadcast(response, pathname) {
+  if (!TELEMETRY_BROADCAST_ROUTES.has(pathname)) return response;
   const html = await response.text();
   const body = html.includes('</main>')
     ? html.replace('</main>', telemetryBroadcast() + '</main>').replace('</body>', telemetryBroadcastScript() + '</body>')
@@ -299,7 +299,7 @@ export async function handleRequest(request, env, {
   if (['GET', 'HEAD'].includes(request.method) && ['/about', '/services', '/gallery', '/space-live', '/donate'].includes(url.pathname) && !hasOriginOnlyContext(request, url)) {
     const page = renderPublicRoute(url.pathname);
     if (page && request.method === 'HEAD') return new Response(null, { status: page.status, headers: page.headers });
-    if (page) return withTelemetryBroadcast(page);
+    if (page) return withTelemetryBroadcast(page, url.pathname);
   }
   if (url.pathname === '/api/space/streams' && ['GET', 'HEAD'].includes(request.method)) {
     const body = JSON.stringify({ status: 'ok', streams: listSpaceStreams() });

@@ -106,12 +106,19 @@ test('homepage navigation links to all integration pages',()=>{
 test('edge handler routes public pages and telemetry without contacting Squarespace',async()=>{
  let originCalls=0;
  const deps={fetchImpl(){originCalls++;throw new Error('unexpected origin fetch');}};
- for(const path of ['/about','/services','/gallery','/donate']){
+ for(const path of ['/services','/gallery']){
   const page=await handleRequest(new Request('https://www.dunesub.de'+path),{},deps);
   assert.equal(page.status,200);
   const html=await page.text();
   assert.ok(html.includes('Live ecosystem telemetry'),path);
   assert.ok(html.includes('src="/__dunesub/telemetry-broadcast.js"'),path);
+ }
+ for(const path of ['/about','/donate','/space-live']){
+  const page=await handleRequest(new Request('https://www.dunesub.de'+path),{},deps);
+  assert.equal(page.status,200);
+  const html=await page.text();
+  assert.ok(!html.includes('Live ecosystem telemetry'),path);
+  assert.ok(!html.includes('/__dunesub/telemetry-broadcast.js'),path);
  }
  const api=await handleRequest(new Request('https://www.dunesub.de/api/telemetry/events'),{},deps);
  assert.equal(api.status,503);assert.equal((await api.json()).status,'unconfigured');
@@ -120,8 +127,8 @@ test('edge handler routes public pages and telemetry without contacting Squaresp
  },{async fetchImpl(){return new Response('<!doctype html><html><head><title>Origin</title></head><body><main>Origin homepage</main></body></html>',{headers:{'content-type':'text/html'}});}});
  const homeHtml=await homepage.text();
  assert.equal(homepage.status,200);
- assert.ok(homeHtml.includes('Live ecosystem telemetry'));
- assert.ok(homeHtml.includes('src="/__dunesub/telemetry-broadcast.js"'));
+ assert.ok(!homeHtml.includes('Live ecosystem telemetry'));
+ assert.ok(!homeHtml.includes('src="/__dunesub/telemetry-broadcast.js"'));
  const asset=await handleRequest(new Request('https://www.dunesub.de/__dunesub/telemetry-broadcast.js'),{},deps);
  assert.equal(asset.status,200);assert.match(asset.headers.get('content-type'),/javascript/);
  assert.ok((await asset.text()).includes("new EventSource('/api/telemetry/stream')"));
