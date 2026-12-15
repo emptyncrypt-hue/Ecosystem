@@ -83,11 +83,18 @@ For a nameserver migration, stage the website records as DNS-only while Cloudfla
 Required token access includes zone read, DNS read, Workers route write, Workers script write, and access to the control Worker's settings and KV binding. DNS edit is needed when enabling the orange-cloud proxy for existing Squarespace website records. Keep credentials in environment bindings; no credentials belong in this configuration.
 
 ```sh
+npm run seo:injector:zone
 npm run seo:injector:status
 npm run seo:injector:build
 npm run seo:injector:smoke
 npm run seo:injector:deploy
 ```
+
+`npm run seo:injector:zone` performs read-only Cloudflare REST calls to
+`GET /zones?name=dunesub.de` and `GET /zones/{zone_id}`. It prints only the
+validated zone ID, name, account ID, status, type, and assigned nameservers; it
+does not inspect DNS, read KV values, or modify Cloudflare resources. It
+requires `CLOUDFLARE_API_TOKEN` with zone-read permission.
 
 The deployment command validates the active zone, expected proxied apex and `www` records, existing route conflicts, and the control Worker's shared KV before changing generated configuration or publishing. It installs only `dunesub.de/*` and `www.dunesub.de/*` for `dunesub-seo-injector`; the authenticated dashboard remains on its separate `workers.dev` hostname. The injector has no public `workers.dev` endpoint and is not a Worker Custom Domain. Local builds use placeholder IDs and cannot establish a live connection.
 

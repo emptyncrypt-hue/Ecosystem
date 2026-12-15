@@ -135,6 +135,19 @@ export async function findZone(client, config) {
   };
 }
 
+async function zoneContext({ rootDir = ROOT, env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const token = requireCredentials(env);
+  const config = await readConfig(rootDir);
+  checkAccount(env, config);
+  const client = new InjectorCloudflareClient(config.accountId, token, fetchImpl);
+  const zone = await findZone(client, config);
+  return { config, client, zone };
+}
+
+export async function fetchConfiguredZone(options = {}) {
+  return (await zoneContext(options)).zone;
+}
+
 export function validateDeploymentZone(zone) {
   if (zone.status !== 'active' || zone.type !== 'full') {
     throw new Error(`Cloudflare zone dunesub.de is ${zone.status}; production deployment requires an active full zone. Assigned nameservers: ${zone.nameservers.join(', ') || 'unavailable'}.`);
@@ -254,11 +267,7 @@ function checkedValidation(action) {
 }
 
 export async function status({ rootDir = ROOT, env = process.env, fetchImpl = globalThis.fetch } = {}) {
-  const token = requireCredentials(env);
-  const config = await readConfig(rootDir);
-  checkAccount(env, config);
-  const client = new InjectorCloudflareClient(config.accountId, token, fetchImpl);
-  const zone = await findZone(client, config);
+  const { config, client, zone } = await zoneContext({ rootDir, env, fetchImpl });
   const dns = await checkedRead(async () => {
     const records = await client.list(`/zones/${zone.id}/dns_records`);
     return checkedValidation(() => validateDnsRecords(records));
@@ -277,11 +286,7 @@ export async function status({ rootDir = ROOT, env = process.env, fetchImpl = gl
 
 export async function deploy({ rootDir = ROOT, env = process.env, fetchImpl = globalThis.fetch,
   wrangler = runWrangler, progress = () => {} } = {}) {
-  const token = requireCredentials(env);
-  const config = await readConfig(rootDir);
-  checkAccount(env, config);
-  const client = new InjectorCloudflareClient(config.accountId, token, fetchImpl);
-  const zone = await findZone(client, config);
+  const { config, client, zone } = await zoneContext({ rootDir, env, fetchImpl });
   validateDeploymentZone(zone);
   const dns = validateDnsRecords(await client.list(`/zones/${zone.id}/dns_records`));
   validateRoutes(await client.list(`/zones/${zone.id}/workers/routes`));
@@ -302,14 +307,15 @@ export async function deploy({ rootDir = ROOT, env = process.env, fetchImpl = gl
   return { siteUrl: config.siteUrl, workerName: INJECTOR, zone, dns, patterns: [...PATTERNS] };
 }
 
-const HELP = `Usage: node scripts/seo-injector.mjs configure|build|status|deploy
+const HELP = `Usage: node scripts/seo-injector.mjs configure|build|zone|status|deploy
 
 configure  Generate untracked local config with placeholder IDs; no credentials needed.
 build      Generate placeholder config and check the local bundle without credentials.
+zone       Fetch the configured Cloudflare zone using read-only API requests.
 status     Read zone, DNS, site routes, and the control Worker's shared KV binding.
 deploy     Validate production prerequisites, check the bundle, and publish exact site routes.
 
-Status/deploy require Node 24+ and CLOUDFLARE_API_TOKEN from the environment.
+Zone/status/deploy require Node 24+ and CLOUDFLARE_API_TOKEN from the environment.
 The injector uses native fetch(request) to reach the existing Squarespace DNS origin.
 Deployment requires an active full zone in the configured account, DNS read access,
 expected Squarespace records already proxied, and no conflicting exact site routes.
@@ -321,8 +327,8 @@ export async function main(args = process.argv.slice(2)) {
   if (!args.length || (args.length === 1 && ['--help', '-h', 'help'].includes(args[0]))) {
     process.stdout.write(HELP); return;
   }
-  if (args.length !== 1 || !['configure', 'build', 'status', 'deploy'].includes(args[0])) {
-    throw new Error('Expected configure, build, status, or deploy. Token arguments are not accepted.');
+  if (args.length !== 1 || !['configure', 'build', 'zone', 'status', 'deploy'].includes(args[0])) {
+    throw new Error('Expected configure, build, zone, status, or deploy. Token arguments are not accepted.');
   }
   if (args[0] === 'configure') {
     await configure();
@@ -334,7 +340,12 @@ export async function main(args = process.argv.slice(2)) {
     process.stdout.write(`Checked the injector bundle locally for ${result.siteUrl}. Nothing was deployed.\n`);
     return;
   }
-  if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Status/deploy require Node 24+ with --use-env-proxy to preserve session network settings.');
+  if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Zone/status/deploy require Node 24+ with --use-env-proxy to preserve session network settings.');
+  if (args[0] === 'zone') {
+    const zone = await fetchConfiguredZone();
+    process.stdout.write(JSON.stringify(zone, null, 2) + '\n');
+    return;
+  }
   const result = args[0] === 'deploy' ? await deploy({ progress: message => process.stdout.write(message + '\n') }) : await status();
   process.stdout.write(`Zone: ${result.zone.status} (${result.zone.type})\nAssigned nameservers: ${result.zone.nameservers.join(', ') || 'unavailable'}\nDNS: ${result.dns.state}\n`);
   if (result.dns.message) process.stdout.write(`DNS check: ${result.dns.message}\n`);
