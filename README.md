@@ -44,7 +44,15 @@ npm run seo:verify
 
 Verification includes a real local Worker test with HTTP, D1, KV, approvals, and rollback. The manual [deployment workflow](.github/workflows/deploy-seo-agent.yml) and `npm run seo:deploy` provision and deploy the service when `CLOUDFLARE_API_TOKEN` and the separate dashboard `AGENT_TOKEN` are configured as secrets. [Deployment instructions](docs/seo-agent.md) cover credentials, configuration, and connecting the public site.
 
-The Squarespace connection uses `services/seo-injector`, a route Worker that preserves the public hostname and reads the agent's approved overrides. Run `npm run seo:injector:status` to check the zone, DNS permissions, and records, then `npm run seo:injector:deploy` once the Cloudflare zone is active and the Squarespace DNS records are proxied. Deployment checks those prerequisites before publishing.
+The Squarespace connection uses `services/seo-injector`, a route Worker that preserves the public hostname and reads the agent's approved overrides. Run `npm run seo:injector:zone` to fetch the configured Cloudflare zone using read-only REST calls, or `npm run seo:injector:status` to check the zone, DNS permissions, and records. Run `npm run seo:injector:deploy` once the Cloudflare zone is active and the Squarespace DNS records are proxied; deployment checks those prerequisites before publishing.
+
+## Cloudflare KV Explorer
+
+The separate [`services/kv-explorer`](services/kv-explorer) MCP Worker reuses the SEO agent's existing `OVERRIDES` namespace. It lists keys and reads text values; confirmed writes and deletes are limited to `override:` keys. Its agentic pipeline tools inspect and reconcile only the Explorer's binding, then validate the live KV binding with a temporary canary. Run `npm run kv-explorer:test` and `npm run kv-explorer:build` for local verification. See the [KV Explorer setup and deployment guide](docs/kv-explorer.md).
+
+## Geospatial candidate monitor
+
+The region-configured [geospatial candidate monitor](docs/geospatial-monitor.md) screens Sentinel-2 L2A imagery for shallow-water spectral anomalies and road-like features missing from OpenStreetMap. Its daily GitHub Actions workflow stays inactive until AOIs and a Google Earth Engine workload identity are configured; results are unverified GeoJSON review artifacts, not confirmed detections.
 
 ## Configuration and documentation
 
@@ -54,6 +62,8 @@ The Squarespace connection uses `services/seo-injector`, a route Worker that pre
 - [CMEK organization policy setup](config/README.md)
 - [Active verification workflow](.github/workflows/verify.yml)
 - [SEO service setup, local verification, and deployment](docs/seo-agent.md)
+- [Cloudflare KV Explorer setup and deployment](docs/kv-explorer.md)
+- [Geospatial candidate monitor setup and limitations](docs/geospatial-monitor.md)
 - [Canonical repository inventory and signed acceptance gates](inventory/acceptance-gates.json)
 - [Cross-platform dashboard passkeys and recovery](docs/cross-platform-authentication.md)
 - [YubiKey PIV hardware key protection and Mac enrollment](docs/yubikey-piv.md)

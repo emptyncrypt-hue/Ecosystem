@@ -13,7 +13,7 @@
     },
     {
       "path": ".github/workflows/verify.yml",
-      "sha256": "ce319a49fc1ff2cedb27bf4e0578c2a567a47367573a0e2448bb79753a2ae67b"
+      "sha256": "a145d1a1d46845da6a508b4e6e2fac154d2a37992b261f4c9a9bba474fd125e5"
     },
     {
       "path": "config/README.md",
@@ -85,11 +85,11 @@
     },
     {
       "path": "package.json",
-      "sha256": "651eabda49f27a22e3e875d6124db0e6e38946092e13ae792055b815aaebf209"
+      "sha256": "beb2b7a635f08a43754c101eaffa1099572138e9d561e51d28de213a93146dc2"
     },
     {
       "path": "README.md",
-      "sha256": "edb3dc8615ace01f417e30a8bd44c535ff888d3bae6db5a8b5ca881703de09a4"
+      "sha256": "8f45c38910a65aa02421dd9a684ad53cd66efbb40356f58198e9bb04f341152a"
     },
     {
       "path": "scripts/generate_blueprint.py",

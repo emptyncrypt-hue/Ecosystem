@@ -1,0 +1,18 @@
+{
+  "$schema": "../seo-agent/node_modules/wrangler/config-schema.json",
+  "name": "dunesub-kv-explorer",
+  "main": "./src/index.mjs",
+  "compatibility_date": "2025-06-17",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "kv_namespaces": [
+    {
+      "binding": "OVERRIDES",
+      "id": "REPLACE_WITH_THE_EXISTING_SEO_OVERRIDES_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    "CF_ACCOUNT_ID": "REPLACE_WITH_CLOUDFLARE_ACCOUNT_ID",
+    "EXPECTED_KV_NAMESPACE_ID": "REPLACE_WITH_THE_EXISTING_SEO_OVERRIDES_NAMESPACE_ID"
+  }
+}

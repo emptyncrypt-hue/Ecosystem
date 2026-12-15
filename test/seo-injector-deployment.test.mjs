@@ -7,7 +7,7 @@ import { runWrangler } from '../scripts/seo-agent.mjs';
 import { INTERNAL_LLMS_SECRET_NAMES } from '../scripts/internal-llms.mjs';
 import {
   InjectorCloudflareClient, build, buildWranglerConfig, configure, deploy,
-  requireCredentials, status, validateDnsRecords, validateRoutes,
+  fetchConfiguredZone, requireCredentials, status, validateDnsRecords, validateRoutes,
 } from '../scripts/seo-injector.mjs';
 
 const config = {
@@ -202,6 +202,27 @@ test('status distinguishes pending zone and DNS permission block using only GET 
   assert.equal(result.routes.state, 'verified');
   assert.equal(result.sharedKv.namespaceId, namespaceId);
   assert.equal(result.ready, false);
+  assert.ok(api.calls.every(call => call.options.method === 'GET'));
+  await assert.rejects(access(generatedPath(rootDir)), { code: 'ENOENT' });
+});
+
+test('configured-zone command returns validated zone data with only zone GET requests', async t => {
+  const rootDir = await fixture(t);
+  const api = mockApi();
+  const result = await fetchConfiguredZone({ rootDir, env, fetchImpl: api.fetchImpl });
+  assert.deepEqual(result, {
+    id: zoneId,
+    name: 'dunesub.de',
+    accountId: config.accountId,
+    status: 'active',
+    type: 'full',
+    nameservers: zone.name_servers,
+  });
+  assert.equal(api.calls.length, 2);
+  const [zoneListRequest, zoneRequest] = api.calls.map(call => new URL(call.url));
+  assert.equal(zoneListRequest.pathname, '/client/v4/zones');
+  assert.equal(zoneListRequest.searchParams.get('name'), 'dunesub.de');
+  assert.equal(zoneRequest.pathname, `/client/v4/zones/${zoneId}`);
   assert.ok(api.calls.every(call => call.options.method === 'GET'));
   await assert.rejects(access(generatedPath(rootDir)), { code: 'ENOENT' });
 });

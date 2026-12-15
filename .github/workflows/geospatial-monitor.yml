@@ -1,0 +1,59 @@
+name: Geospatial candidate monitor
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geospatial-candidate-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check configured regions and Earth Engine identity
+        id: readiness
+        env:
+          GEE_PROJECT_ID: ${{ vars.GEE_PROJECT_ID }}
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GEE_SERVICE_ACCOUNT: ${{ vars.GEE_SERVICE_ACCOUNT }}
+        run: python scripts/submerged_monitor.py --check-readiness
+      - name: Install Earth Engine client
+        if: steps.readiness.outputs.enabled == 'true'
+        run: python -m pip install -r requirements-geospatial.txt
+      - name: Authenticate to Google Cloud using GitHub OIDC
+        if: steps.readiness.outputs.enabled == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GEE_SERVICE_ACCOUNT }}
+          project_id: ${{ vars.GEE_PROJECT_ID }}
+          create_credentials_file: true
+          export_environment_variables: true
+      - name: Generate candidate GeoJSON
+        if: steps.readiness.outputs.enabled == 'true'
+        env:
+          GEE_PROJECT_ID: ${{ vars.GEE_PROJECT_ID }}
+        run: python scripts/submerged_monitor.py --output-dir "$RUNNER_TEMP/geospatial-monitor"
+      - name: Upload review artifacts
+        if: steps.readiness.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: geospatial-candidates-${{ github.run_id }}
+          path: ${{ runner.temp }}/geospatial-monitor
+          if-no-files-found: error
+          retention-days: 30

@@ -49,6 +49,8 @@ jobs:
           PY
       - name: Generate the blueprint document
         run: python scripts/generate_blueprint.py --output "$RUNNER_TEMP/Ecosystem-Blueprint.docx"
+      - name: Test region gating and geospatial source contracts
+        run: python -m unittest discover -s test -p 'test_submerged_monitor.py' -v
 
   inventory-security:
     runs-on: ubuntu-latest
@@ -91,6 +93,8 @@ jobs:
         run: |
           mkdir -p "$XDG_CONFIG_HOME/.wrangler"
           npm run seo:verify
+          npm run kv-explorer:test
+          npm run kv-explorer:build
           npm run seo:injector:build
           npm run seo:injector:smoke
 
