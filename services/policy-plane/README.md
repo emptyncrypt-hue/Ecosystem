@@ -4,9 +4,9 @@ This is a reviewed-code proposal for three independently deployable Workers. It 
 
 ## Worker podium
 
-- dunesub-election-coordinator: validates signed election letters; one Durable Object per cluster serializes short-lived leader leases. The monotonic term is a fencing token; stale terms and replayed nonces fail closed.
-- dunesub-evidence-verifier: checks bounded payload SHA-256, device Ed25519 signatures, and a separately signed TPM-verifier verdict bound to device, build, nonce, quote digest, and PCR-policy digest.
-- dunesub-release-gate: requires two distinct trusted Ed25519 approvers over one release manifest and emits a plan-only release intent. It does not deploy or mutate DNS.
+- dunesub-election-coordinator: validates signed election letters; one Durable Object per cluster serializes short-lived leader leases. The monotonic term is a fencing token; stale terms and replayed nonces fail closed. This is a lease arbiter, not a distributed consensus protocol; candidate selection/voting must be independently authorized upstream.
+- dunesub-evidence-verifier: checks bounded payload SHA-256, device Ed25519 signatures, one-time per-device nonces, and a separately signed TPM-verifier verdict bound to device, build, nonce, quote digest, and PCR-policy digest.
+- dunesub-release-gate: requires two distinct trusted Ed25519 key IDs over one release manifest and emits a plan-only release intent. It does not deploy or mutate DNS.
 
 ## Trust contract
 
