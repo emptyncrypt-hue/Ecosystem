@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           test -n "$CF_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
           test -n "$CF_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
-      - name: Query Cloudflare Workers event telemetry
+      - name: Test p99 metrics stream logic\n        run: node --test test/seo-p99-metrics.test.mjs\n      - name: Query Cloudflare Workers event telemetry
         shell: bash
         run: |
           set -euo pipefail
@@ -55,7 +55,7 @@ jobs:
             limit: 1000,
             parameters: {
               datasets: ["cloudflare-workers"],
-              filters: [],
+              filters: [{key: "$metadata.service", operation: "in", type: "string", value: "dunesub-seo-agent,dunesub-seo-injector,plammih-portfolio"}],
               groupBys: []
             }
           }' > "$RUNNER_TEMP/cf-query.json"
