@@ -1,0 +1,30 @@
+name: Verify global policy plane contract
+
+on:
+  pull_request:
+    paths:
+      - 'config/global-policy-plane.json'
+      - 'services/policy-plane/**'
+      - 'test/global-policy-plane.test.mjs'
+      - '.github/workflows/global-policy-plane-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'config/global-policy-plane.json'
+      - 'services/policy-plane/**'
+      - 'test/global-policy-plane.test.mjs'
+      - '.github/workflows/global-policy-plane-verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  policy-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate policy contract
+        run: node --test test/global-policy-plane.test.mjs
