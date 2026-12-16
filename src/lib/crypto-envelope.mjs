@@ -17,7 +17,7 @@ function bytes(value, label) {
 function encodeBase64Url(value) {
   let binary = '';
   for (const byte of value) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 }
 
 function decodeBase64Url(value, label) {
