@@ -1,23 +1,36 @@
-name: Validate multi-model correlation evaluator
+name: Validate multi-model and submerged-object correlation
 
 on:
   pull_request:
     paths:
       - 'services/model-validation/**'
+      - 'scripts/submerged_monitor.py'
+      - 'inventory/**'
       - 'test/model-validation-correlation.test.mjs'
+      - 'test/test_submerged_monitor.py'
+      - 'test/repository-inventory.test.mjs'
       - '.github/workflows/model-validation-correlation.yml'
   push:
     branches: [main]
     paths:
       - 'services/model-validation/**'
+      - 'scripts/submerged_monitor.py'
+      - 'inventory/**'
       - 'test/model-validation-correlation.test.mjs'
+      - 'test/test_submerged_monitor.py'
+      - 'test/repository-inventory.test.mjs'
       - '.github/workflows/model-validation-correlation.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: object-correlation-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deterministic-model-validation:
+    name: Model metrics (Pearson, Spearman, R-squared)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,5 +39,21 @@ jobs:
           node-version: '22'
       - name: Parse evaluator
         run: node --check services/model-validation/correlation.mjs
-      - name: Run correlation tests
+      - name: Run model-correlation and R-squared tests
         run: node --test test/model-validation-correlation.test.mjs
+
+  submerged-object-inventory-qa:
+    name: Submerged objects and Framework Inventory QA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate submerged-object monitor tests
+        run: python -m unittest test.test_submerged_monitor
+      - name: Validate repository inventory contract tests
+        run: node --test test/repository-inventory.test.mjs
