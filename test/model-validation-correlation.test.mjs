@@ -33,7 +33,9 @@ test("does not invent a coefficient with too few pairs or zero variance",()=>{
  assert.equal(small.models[0].status,"INSUFFICIENT_PAIRED_SAMPLES");
  const flat=evaluateModelPredictions([.1,.2,.3].map((v,i)=>({objectId:String(i),referenceScore:v,predictions:{m:.5}})));
  assert.equal(flat.models[0].pearsonCorrelation,null);
- assert.equal(flat.models[0].rSquared,1-((.4**2+.3**2+.2**2)/(.1**2+.0**2+.1**2)));
+ const expected=1-((.4**2+.3**2+.2**2)/(.1**2+.0**2+.1**2));
+ assert.ok(Math.abs(flat.models[0].rSquared-expected)<1e-12,
+   `expected R-squared ${expected}, received ${flat.models[0].rSquared}`);
  assert.equal(flat.models[0].status,"UNDEFINED_ZERO_VARIANCE");
 });
 test("rejects malformed, duplicate, or out-of-range observations and invalid minPairs",()=>{
