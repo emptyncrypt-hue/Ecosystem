@@ -1,27 +1,12 @@
-name: DUNE-SUB Royal Smoke (Cloudflare dry-run)
+name: DUNE-SUB Royal Smoke
 
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths:
-      - ".github/workflows/royal-smoke.yml"
-      - ".github/workflows/solidity-evidence-anchor.yml"
-      - "contracts/**"
-      - "services/seo-agent/**"
-      - "package.json"
-      - "package-lock.json"
-      - "scripts/**"
   push:
-    branches: [main]
-    paths:
-      - ".github/workflows/royal-smoke.yml"
-      - ".github/workflows/solidity-evidence-anchor.yml"
-      - "contracts/**"
-      - "services/seo-agent/**"
-      - "package.json"
-      - "package-lock.json"
-      - "scripts/**"
+    branches:
+      - "**"
 
 permissions:
   contents: read
@@ -32,27 +17,27 @@ concurrency:
 
 jobs:
   royal-smoke:
-    name: royal-smoke / Cloudflare dry-run and local runtime checks
+    name: Royal Smoke dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       WRANGLER_SEND_METRICS: "false"
-      WRANGLER_LOG_PATH: ${{ runner.temp }}/royal-smoke-wrangler.log
       XDG_CONFIG_HOME: ${{ runner.temp }}/royal-smoke-config
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: services/seo-agent/package-lock.json
 
       - name: Install pinned SEO Worker dependencies
         run: |
           mkdir -p "$XDG_CONFIG_HOME/.wrangler"
           npm run seo:install
 
-      - name: Run Cloudflare Worker dry-run verification
+      - name: Verify Cloudflare Worker dry-run
         shell: bash
         run: |
           set -o pipefail
@@ -60,7 +45,7 @@ jobs:
           grep -F -- "--dry-run: exiting now." "$RUNNER_TEMP/royal-smoke-worker.log"
           grep -F "Nothing was deployed." "$RUNNER_TEMP/royal-smoke-worker.log"
 
-      - name: Run local injector build and runtime smoke
+      - name: Build and runtime-smoke the SEO injector
         shell: bash
         run: |
           set -o pipefail
@@ -68,33 +53,17 @@ jobs:
           npm run seo:injector:smoke 2>&1 | tee "$RUNNER_TEMP/royal-smoke-injector-runtime.log"
           grep -F "Nothing was deployed." "$RUNNER_TEMP/royal-smoke-injector-build.log"
 
-      - name: Record dependency audit without hiding findings
+      - name: Record dependency audit
         if: always()
-        shell: bash
         run: |
           npm audit --json > "$RUNNER_TEMP/royal-smoke-npm-audit.json" || true
-          node --input-type=module - "$RUNNER_TEMP/royal-smoke-npm-audit.json" <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile(process.argv[2], "utf8"));
-          const v = report.metadata?.vulnerabilities ?? {};
-          console.log("npm audit vulnerability counts:", JSON.stringify({
-            info: v.info ?? 0,
-            low: v.low ?? 0,
-            moderate: v.moderate ?? 0,
-            high: v.high ?? 0,
-            critical: v.critical ?? 0,
-            total: v.total ?? 0
-          }));
-          NODE
+          node -e 'const r=require(process.argv[1]); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2))' "$RUNNER_TEMP/royal-smoke-npm-audit.json"
 
-      - name: Upload royal-smoke evidence
+      - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: royal-smoke-evidence
-          path: |
-            ${{ runner.temp }}/royal-smoke-*.log
-            ${{ runner.temp }}/royal-smoke-npm-audit.json
-            ${{ runner.temp }}/royal-smoke-wrangler.log
+          path: ${{ runner.temp }}/royal-smoke-*
           if-no-files-found: warn
           retention-days: 14
