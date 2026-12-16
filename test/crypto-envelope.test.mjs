@@ -21,7 +21,7 @@ test('AES-256-GCM envelope round-trips with authenticated context', async () => 
 
 test('AES-GCM rejects ciphertext, AAD and key-ID tampering', async () => {
   const envelope = await encryptEnvelope({ plaintext, rawKey: key, keyId: 'axiom-dek-v1', aad });
-  const tampered = { ...envelope, ciphertext: `${envelope.ciphertext.slice(0, -1)}A` };
+  const tampered = { ...envelope, ciphertext: `${envelope.ciphertext[0] === 'A' ? 'B' : 'A'}${envelope.ciphertext.slice(1)}` };
   await assert.rejects(() => decryptEnvelope({ envelope: tampered, rawKey: key, aad }));
   await assert.rejects(() => decryptEnvelope({ envelope, rawKey: key, aad: new TextEncoder().encode('wrong-context') }));
   await assert.rejects(() => decryptEnvelope({ envelope, rawKey: key, expectedKeyId: 'retired-key', aad }), /key ID mismatch/);
