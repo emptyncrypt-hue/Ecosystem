@@ -54,6 +54,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate submerged-object monitor tests
-        run: python -m unittest test.test_submerged_monitor
+        run: python -m unittest discover -s test -p 'test_submerged_monitor.py' -v
       - name: Validate repository inventory contract tests
         run: node --test test/repository-inventory.test.mjs
