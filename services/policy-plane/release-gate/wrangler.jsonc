@@ -1,0 +1,7 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"dunesub-release-gate",
+  "main":"src/index.mjs",
+  "compatibility_date":"2026-12-16",
+  "observability":{"enabled":true,"traces":{"enabled":true}}
+}

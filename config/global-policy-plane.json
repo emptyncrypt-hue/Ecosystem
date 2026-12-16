@@ -1,0 +1,60 @@
+{
+  "schema": "dunesub.global-policy-plane.v1",
+  "mode": "proposal-only",
+  "defaultDecision": "DENY",
+  "crypto": {
+    "digest": "SHA-256",
+    "signature": "Ed25519",
+    "canonicalization": "sorted-json-keys",
+    "encoding": "base64url-unpadded"
+  },
+  "election": {
+    "leaseMaxSeconds": 60,
+    "monotonicTerm": true,
+    "replayNonceWindow": 128,
+    "clusterScopedCoordinator": true
+  },
+  "evidence": {
+    "maxPayloadBytes": 1048576,
+    "requiredFields": [
+      "incidentId",
+      "deviceId",
+      "buildId",
+      "nonce",
+      "payloadSha256"
+    ],
+    "requireDeviceSignature": true,
+    "requireIndependentTpmVerifierSignature": true
+  },
+  "release": {
+    "distinctApproversRequired": 2,
+    "manifestMaxAgeSeconds": 900,
+    "targets": [
+      "GITHUB_ACTIONS",
+      "CLOUDFLARE_WORKERS",
+      "GCE",
+      "GKE",
+      "DNS_ZONE",
+      "SEO_AGENT"
+    ],
+    "sideEffects": "none"
+  },
+  "promotion": {
+    "stages": [
+      "verify",
+      "plan",
+      "review",
+      "canary",
+      "health-check",
+      "promote"
+    ],
+    "productionMutationRequiresEnvironmentApproval": true
+  },
+  "excludedAutonomy": [
+    "unreviewed DNS changes",
+    "unscoped GCP IAM changes",
+    "production route replacement",
+    "trust-root self-rotation",
+    "verification-code self-modification"
+  ]
+}
