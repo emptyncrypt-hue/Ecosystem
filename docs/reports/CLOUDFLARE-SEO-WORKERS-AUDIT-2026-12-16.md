@@ -66,3 +66,21 @@ The `plammih` wall-time result is an outlier but has only four samples; investig
 **No production mutation was performed.** Existing Worker traffic allocations and configuration were left unchanged. This audit does not certify end-to-end SEO correctness, does not authorize a Worker deployment or WAF/rate-limit change, and does not change PR #50's independent review requirement.
 
 **Decision: HOLD for SEO promotion until origin exposure checks, Agent trace coverage, expected-route tests, and an independently reviewed change set are complete.**
+
+
+## Ordered p99 metrics stream — implementation
+
+The PR branch now includes an agent-consumable telemetry export:
+
+- `scripts/seo-p99-metrics.mjs` converts Cloudflare Worker event samples into privacy-minimized JSON Lines (JSONL), one record per Worker service, ordered by stable sequence and service name.
+- `schemas/seo-worker-performance.schema.json` defines the versioned `dunesub.seo.worker-performance.v1` record contract.
+- `test/seo-p99-metrics.test.mjs` covers deterministic nearest-rank p99, Pearson CPU/wall-time correlation, ordering, privacy redaction, and fail-closed sample validity.
+- `.github/workflows/seo-p99-telemetry.yml` provides a manually dispatched Cloudflare telemetry export for 6/24/72-hour windows. It queries each Worker independently, emits p50/p95/p99 CPU and wall time, paired-sample count, response-status distribution, worker-version provenance and Pearson's r, then uploads a 14-day JSONL artifact named `dunesub-seo-p99-<run_id>`.
+
+**Validity rule:** default minimum is 1,000 paired CPU/wall-time observations per service. Below that threshold, the record is still emitted with `p99Valid=false` and the workflow fails its final validity gate. This prevents low-volume p99 values from being silently treated as reliable. The percentile is nearest-rank empirical p99; it is not a population confidence interval. Pearson's r is descriptive correlation, not evidence that CPU time causes wall time.
+
+**Privacy:** the stream deliberately excludes request URLs, headers, cookies, client IPs, raw request bodies and query strings. Raw Cloudflare response data remains only in the ephemeral runner temp directory and is not uploaded as an artifact.
+
+**Consumer boundary:** the JSONL artifact is the ordered handoff interface for downstream SEO/agent workflows. This implementation does not publish to the Cloudflare Queue or mutate Worker bindings; a Queue publisher requires a separately reviewed authenticated producer/consumer binding and schema compatibility check.
+
+**Merge gate:** p99 evidence is not a substitute for the Royal Smoke gate, SEO correctness tests, independent review, or deployment authorization. A p99 validity failure is a HOLD, not a bypassable warning.
