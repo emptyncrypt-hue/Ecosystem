@@ -1,0 +1,36 @@
+name: SEO p99 metrics contract tests
+
+on:
+  push:
+    branches: ["feat/**", "fix/**"]
+    paths:
+      - "scripts/seo-p99-metrics.mjs"
+      - "test/seo-p99-metrics.test.mjs"
+      - "schemas/seo-worker-performance.schema.json"
+      - ".github/workflows/seo-p99-unit-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/seo-p99-metrics.mjs"
+      - "test/seo-p99-metrics.test.mjs"
+      - "schemas/seo-worker-performance.schema.json"
+      - ".github/workflows/seo-p99-unit-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Validate JSON Schema syntax
+        run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/seo-worker-performance.schema.json','utf8'))"
+      - name: Test p99 stream and validity rules
+        run: node --test test/seo-p99-metrics.test.mjs
