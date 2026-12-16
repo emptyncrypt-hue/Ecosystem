@@ -65,3 +65,34 @@ The user authorized the Cloudflare remediation. The narrow observability correct
 - **Documentation commit only:** this review record does not change application code, workflow behavior, secrets, permissions, production configuration, or deployed resources.
 - **Release decision:** HOLD. Royal Smoke still has no materialized jobs on the latest observed run, and the independent review gate remains outstanding.
 - **Approval status:** no APPROVE review is submitted. An independent authorized reviewer must review the exact final head commit after the above blockers are resolved.
+
+
+## Follow-up remediation — PR #50
+
+**Implementation commits:** `33a64fd0c571827da7a4b3ac9c3e961a1554a87c`, `420e33e872061eba2622ff0502e445fe7a824527`, `785874be94d0791ca2febb010553e1377fff12f1`.
+
+### Changes applied
+
+- Narrowed Royal Smoke push execution to `main`, `feat/**`, and `fix/**`; added path filters for SEO Worker/injector inputs and the workflow itself.
+- Removed the unconditional `npm audit ... || true` behavior. The workflow now retains the JSON report and fails closed on malformed audit output, missing metadata, audit service errors without a valid report, or high/critical vulnerabilities. Low/moderate findings remain visible but non-blocking by explicit threshold.
+- Added a seven-day expiry to evidence proposals and a single-active-proposal invariant.
+- Added explicit leader cancellation and automatic retirement of expired proposals; role rotation invalidates any active proposal.
+- Added a monotonic proposal nonce so an identical manifest can be proposed again after cancellation/expiry without colliding with the prior proposal ID.
+- Clarified in contract comments that the admin must be deployed as a reviewed multisig contract; the contract does not claim to verify that an arbitrary contract address is a multisig.
+
+### Validation observed
+
+- Solidity evidence-anchor compile workflow `49791303189` — **PASS**.
+- Integration workflow `49791303176` — **PASS** (all seven jobs).
+- Security gates workflow `49791303269` — **PASS**.
+- Cloud identity verification workflow `49791303211` — verification job **PASS**; optional remediation job **SKIPPED**.
+- Full repository verification workflow `49791389915` — **PASS** (all seven jobs, including SEO agent, Terraform, inventory/security, integration, configuration/blueprint, YubiKey/PIV, and Solidity).
+
+### Outstanding blockers
+
+- Royal Smoke run `49791387280` still concludes **FAILURE** with zero jobs and no artifacts. The API evidence confirms workflow-run creation but does not expose a job-level failure reason. The trigger/audit changes are committed, but the Royal Smoke failure is **not yet proven fixed**. Do not mark this gate green.
+- The Solidity workflow compiles the contract but does not execute dedicated unit/invariant tests. Proposal lifecycle changes therefore remain compile-verified, not behaviorally verified or audited.
+- Full-commit-SHA pinning for GitHub Actions remains outstanding; current workflow references still use major-version tags.
+- Independent four-eyes review remains outstanding. The authenticated identity is the PR author and must not approve its own PR.
+
+**Current decision: HOLD / NO-GO for production.** PR #50 remains open and draft. No merge, deployment, DNS change, Cloudflare Worker code mutation, GCP mutation, device import, or blockchain transaction was performed by this follow-up.
