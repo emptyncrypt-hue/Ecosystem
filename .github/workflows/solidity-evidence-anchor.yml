@@ -1,0 +1,39 @@
+name: Solidity Evidence Anchor Compile
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - ".github/workflows/solidity-evidence-anchor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solidity-evidence-anchor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile Solidity evidence anchor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile with pinned solc
+        run: |
+          npx --yes solc@0.8.24 --version
+          npx --yes solc@0.8.24 --bin --abi --base-path . --include-path node_modules contracts/DuneSubEvidenceAnchor.sol -o /tmp/dunesub-solc-output
+
+      - name: Verify compiler artifacts exist
+        run: |
+          test -s /tmp/dunesub-solc-output/contracts_DuneSubEvidenceAnchor_sol_DuneSubEvidenceAnchor.bin
+          test -s /tmp/dunesub-solc-output/contracts_DuneSubEvidenceAnchor_sol_DuneSubEvidenceAnchor.abi
