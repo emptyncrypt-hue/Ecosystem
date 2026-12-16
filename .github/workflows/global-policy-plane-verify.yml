@@ -26,5 +26,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate policy contract
+      - name: Parse Worker modules
+        run: |
+          node --check services/policy-plane/shared/crypto.mjs
+          node --check services/policy-plane/election-coordinator/src/index.mjs
+          node --check services/policy-plane/evidence-verifier/src/index.mjs
+          node --check services/policy-plane/release-gate/src/index.mjs
+      - name: Validate Wrangler configuration
+        run: |
+          node -e "for (const p of ['services/policy-plane/election-coordinator/wrangler.jsonc','services/policy-plane/evidence-verifier/wrangler.jsonc','services/policy-plane/release-gate/wrangler.jsonc']) JSON.parse(require('node:fs').readFileSync(p,'utf8'))"
+      - name: Run policy and cryptographic tests
         run: node --test test/global-policy-plane.test.mjs
