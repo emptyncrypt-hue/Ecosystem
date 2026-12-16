@@ -16,8 +16,17 @@ function ranks(xs) {
   }
   return out;
 }
+function coefficientOfDetermination(reference, predicted) {
+  if(reference.length < 2) return null;
+  const center=mean(reference);
+  const total=reference.reduce((sum,value)=>sum+(value-center)**2,0);
+  if(total===0) return null;
+  const residual=predicted.reduce((sum,value,index)=>sum+(reference[index]-value)**2,0);
+  return 1-residual/total;
+}
 export function evaluateModelPredictions(records,{minPairs=3}={}) {
   if(!Array.isArray(records) || records.length===0) throw new TypeError("records must be a non-empty array");
+  if(!Number.isInteger(minPairs) || minPairs < 2) throw new TypeError("minPairs must be an integer >= 2");
   const ids=new Set();
   for(const r of records) {
     if(!r || typeof r.objectId!=="string" || !r.objectId.trim() || ids.has(r.objectId)) throw new TypeError("objectId values must be non-empty and unique");
@@ -34,6 +43,7 @@ export function evaluateModelPredictions(records,{minPairs=3}={}) {
     const enough=paired.length>=minPairs;
     const p=enough?pearson(ref,pred):null;
     const s=enough?pearson(ranks(ref),ranks(pred)):null;
-    return {model,pairedCount:paired.length,coverage:paired.length/records.length,pearsonCorrelation:p,spearmanCorrelation:s,mae:paired.length?errors.reduce((a,e)=>a+Math.abs(e),0)/paired.length:null,rmse:paired.length?Math.sqrt(errors.reduce((a,e)=>a+e*e,0)/paired.length):null,status:!enough?"INSUFFICIENT_PAIRED_SAMPLES":p===null||s===null?"UNDEFINED_ZERO_VARIANCE":"MEASURED"};
+    const rSquared=enough?coefficientOfDetermination(ref,pred):null;
+    return {model,pairedCount:paired.length,coverage:paired.length/records.length,pearsonCorrelation:p,spearmanCorrelation:s,rSquared,mae:paired.length?errors.reduce((a,e)=>a+Math.abs(e),0)/paired.length:null,rmse:paired.length?Math.sqrt(errors.reduce((a,e)=>a+e*e,0)/paired.length):null,status:!enough?"INSUFFICIENT_PAIRED_SAMPLES":p===null||s===null?"UNDEFINED_ZERO_VARIANCE":"MEASURED"};
   })};
 }
