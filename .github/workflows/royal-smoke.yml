@@ -4,9 +4,27 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+    paths:
+      - ".github/workflows/royal-smoke.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "services/seo-agent/**"
+      - "services/seo-injector/**"
+      - "scripts/seo-*.mjs"
+      - "scripts/test-seo-*.mjs"
   push:
     branches:
-      - "**"
+      - main
+      - "feat/**"
+      - "fix/**"
+    paths:
+      - ".github/workflows/royal-smoke.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "services/seo-agent/**"
+      - "services/seo-injector/**"
+      - "scripts/seo-*.mjs"
+      - "scripts/test-seo-*.mjs"
 
 permissions:
   contents: read
@@ -31,6 +49,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: services/seo-agent/package-lock.json
 
       - name: Install pinned SEO Worker dependencies
         run: |
@@ -40,7 +60,7 @@ jobs:
       - name: Verify Cloudflare Worker dry-run
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           npm run seo:verify 2>&1 | tee "$RUNNER_TEMP/royal-smoke-worker.log"
           grep -F -- "--dry-run: exiting now." "$RUNNER_TEMP/royal-smoke-worker.log"
           grep -F "Nothing was deployed." "$RUNNER_TEMP/royal-smoke-worker.log"
@@ -48,16 +68,44 @@ jobs:
       - name: Build and runtime-smoke the SEO injector
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           npm run seo:injector:build 2>&1 | tee "$RUNNER_TEMP/royal-smoke-injector-build.log"
           npm run seo:injector:smoke 2>&1 | tee "$RUNNER_TEMP/royal-smoke-injector-runtime.log"
           grep -F "Nothing was deployed." "$RUNNER_TEMP/royal-smoke-injector-build.log"
 
-      - name: Record dependency audit
+      - name: Enforce dependency audit threshold
         if: always()
+        shell: bash
         run: |
-          npm audit --json > "$RUNNER_TEMP/royal-smoke-npm-audit.json" || true
-          node -e 'const r=require(process.argv[1]); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2))' "$RUNNER_TEMP/royal-smoke-npm-audit.json"
+          set +e
+          npm audit --json > "$RUNNER_TEMP/royal-smoke-npm-audit.json"
+          audit_status=$?
+          set -e
+          node --input-type=module - "$RUNNER_TEMP/royal-smoke-npm-audit.json" "$audit_status" <<'NODE'
+          import fs from "node:fs";
+          const [file, rawStatus] = process.argv.slice(2);
+          const auditStatus = Number(rawStatus);
+          let report;
+          try {
+            report = JSON.parse(fs.readFileSync(file, "utf8"));
+          } catch {
+            console.error("npm audit did not return valid JSON; failing closed.");
+            process.exit(1);
+          }
+          const counts = report.metadata?.vulnerabilities;
+          if (!counts) {
+            console.error("npm audit did not return vulnerability metadata; failing closed.");
+            process.exit(1);
+          }
+          const high = counts.high ?? 0;
+          const critical = counts.critical ?? 0;
+          console.log(JSON.stringify({ low: counts.low ?? 0, moderate: counts.moderate ?? 0, high, critical }, null, 2));
+          if (high > 0 || critical > 0) process.exit(1);
+          if (auditStatus !== 0 && (counts.total ?? 0) === 0) {
+            console.error("npm audit exited unsuccessfully without vulnerability metadata; failing closed.");
+            process.exit(1);
+          }
+          NODE
 
       - name: Upload smoke evidence
         if: always()
