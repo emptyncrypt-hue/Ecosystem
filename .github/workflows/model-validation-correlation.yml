@@ -1,0 +1,30 @@
+name: Validate multi-model correlation evaluator
+
+on:
+  pull_request:
+    paths:
+      - 'services/model-validation/**'
+      - 'test/model-validation-correlation.test.mjs'
+      - '.github/workflows/model-validation-correlation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/model-validation/**'
+      - 'test/model-validation-correlation.test.mjs'
+      - '.github/workflows/model-validation-correlation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-model-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parse evaluator
+        run: node --check services/model-validation/correlation.mjs
+      - name: Run correlation tests
+        run: node --test test/model-validation-correlation.test.mjs
