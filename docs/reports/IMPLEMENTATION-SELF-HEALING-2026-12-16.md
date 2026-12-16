@@ -44,3 +44,24 @@ The 2h31 figure is the observable session window for this implementation pass. I
 ## Approval and scope
 
 The user authorized the Cloudflare remediation. The narrow observability correction is **applied and API-verified**. This report does not self-approve PR #50, waive independent review, or authorize production promotion. PR #50 remains a draft and unmerged.
+
+
+## Repository hygiene review — 2026-12-16
+
+**Review type:** static review of PR #50 at the reviewed head; documentation-only record.  
+**Reviewer identity boundary:** the connected GitHub identity is `emptyncrypt-hue`, which is also the PR author. This review is therefore not an independent approval and cannot satisfy the four-eyes control.
+
+### Findings
+
+1. **Royal Smoke trigger scope — hygiene improvement recommended.** The workflow currently runs on pushes to every branch (`**`) as well as pull requests and manual dispatch. Narrow the push trigger to the intended integration branch(es), unless repository policy explicitly requires all-branch execution.
+2. **Dependency audit is informational, not a release gate.** The step uses `npm audit --json ... || true`; this preserves the report but makes audit findings non-blocking. Define an explicit severity threshold and fail the workflow when it is exceeded, while retaining the JSON artifact for diagnosis.
+3. **Third-party Actions are tag-pinned, not immutable-SHA-pinned.** `actions/checkout@v4`, `actions/setup-node@v4`, and `actions/upload-artifact@v4` should be pinned to reviewed full commit SHAs, with versions documented in comments.
+4. **Solidity role administration is not multisig-enforced.** The contract's `admin` is the deployer EOA unless deployment governance wraps it; the comment that role rotation “should be governed by a multisig” is not an enforcement mechanism. Require a reviewed multisig/timelock deployment pattern or implement and test the intended governance controls before production use.
+5. **Solidity proposal lifecycle needs further specification and tests.** There is no expiry, cancellation, or explicit supersession path for stale proposals. Multiple proposals can target the same next sequence; after one finalizes, the others become permanently unfinalizable. Add lifecycle semantics and unit/invariant tests for competing proposals, stale proposals, role rotation, replay, and unauthorized callers.
+6. **No production release evidence is implied.** Compile success is not a substitute for unit/invariant testing, independent contract audit, chain-specific configuration, key-custody review, transaction receipt verification, or finality evidence.
+
+### Hygiene disposition
+
+- **Documentation commit only:** this review record does not change application code, workflow behavior, secrets, permissions, production configuration, or deployed resources.
+- **Release decision:** HOLD. Royal Smoke still has no materialized jobs on the latest observed run, and the independent review gate remains outstanding.
+- **Approval status:** no APPROVE review is submitted. An independent authorized reviewer must review the exact final head commit after the above blockers are resolved.
