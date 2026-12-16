@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/royal-smoke.yml"
+      - ".github/workflows/solidity-evidence-anchor.yml"
+      - "contracts/**"
       - "services/seo-agent/**"
       - "package.json"
       - "package-lock.json"
@@ -14,6 +16,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/royal-smoke.yml"
+      - ".github/workflows/solidity-evidence-anchor.yml"
+      - "contracts/**"
       - "services/seo-agent/**"
       - "package.json"
       - "package-lock.json"
