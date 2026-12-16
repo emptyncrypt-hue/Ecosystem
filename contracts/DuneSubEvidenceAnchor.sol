@@ -55,6 +55,7 @@ contract DuneSubEvidenceAnchor {
     address public leader;
     address public auditor;
     uint256 public latestBlockId;
+    uint256 public proposalNonce;
     bytes32 public latestEvidenceDigest;
     bytes32 public pendingProposalId;
 
@@ -114,8 +115,9 @@ contract DuneSubEvidenceAnchor {
         }
 
         uint256 nextId = latestBlockId + 1;
+        uint256 nonce = ++proposalNonce;
         proposalId = keccak256(
-            abi.encode(block.chainid, address(this), nextId, manifestDigest, previousDigest, msg.sender)
+            abi.encode(block.chainid, address(this), nextId, manifestDigest, previousDigest, msg.sender, nonce)
         );
         if (proposals[proposalId].proposer != address(0)) revert InvalidSequence();
 
