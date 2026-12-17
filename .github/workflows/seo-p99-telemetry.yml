@@ -41,7 +41,9 @@ jobs:
           set -euo pipefail
           test -n "$CF_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
           test -n "$CF_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
-      - name: Test p99 metrics stream logic\n        run: node --test test/seo-p99-metrics.test.mjs\n      - name: Query Cloudflare Workers event telemetry per service
+      - name: Test p99 metrics stream logic
+        run: node --test test/seo-p99-metrics.test.mjs
+      - name: Query Cloudflare Workers event telemetry per service
         shell: bash
         run: |
           set -euo pipefail
