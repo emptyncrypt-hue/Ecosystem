@@ -40,10 +40,16 @@ jobs:
     timeout-minutes: 25
     env:
       WRANGLER_SEND_METRICS: "false"
-      XDG_CONFIG_HOME: ${{ runner.temp }}/royal-smoke-config
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Prepare isolated Wrangler configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "XDG_CONFIG_HOME=${RUNNER_TEMP}/royal-smoke-config" >> "$GITHUB_ENV"
+          mkdir -p "${RUNNER_TEMP}/royal-smoke-config/.wrangler"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -53,9 +59,7 @@ jobs:
           cache-dependency-path: services/seo-agent/package-lock.json
 
       - name: Install pinned SEO Worker dependencies
-        run: |
-          mkdir -p "$XDG_CONFIG_HOME/.wrangler"
-          npm run seo:install
+        run: npm run seo:install
 
       - name: Verify Cloudflare Worker dry-run
         shell: bash
