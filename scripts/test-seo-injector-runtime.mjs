@@ -9,7 +9,7 @@ import { CANONICAL_HOME, PLATFORM_TITLE, PLATFORM_DESCRIPTION, PLATFORM_CSS_PATH
 // fetch is intercepted below: it cannot contact Squarespace or another host.
 const serviceUrl = new URL('../services/seo-agent/', import.meta.url);
 const require = createRequire(new URL('package.json', serviceUrl));
-const { Miniflare, Log, LogLevel } = require('miniflare');
+const { Miniflare, Log, LogLevel, convertV4MiniflareOptions } = require('miniflare');
 const { build } = require('esbuild');
 const html = '<!doctype html><html><head><title>Origin title</title>' +
   '<meta name="description" content="Origin description">' +
@@ -42,11 +42,10 @@ const bundled = (await build({
   } }],
 })).outputFiles[0].text;
 
-const runtime = new Miniflare({
+const miniflareOptions = {
   modules: [{ type: 'ESModule', path: fileURLToPath(new URL('../services/seo-injector/src/index.mjs', import.meta.url)), contents: bundled }],
   compatibilityDate: '2025-06-17',
   log: new Log(LogLevel.ERROR),
-  cachePersist: false,
   kvNamespaces: ['SEO_OVERRIDES'],
   // The raw Node service writes gzip bytes exactly once. Miniflare's higher-
   // level Response service automatically compresses bodies and would otherwise
@@ -80,7 +79,15 @@ const runtime = new Miniflare({
       response.end(bytes);
     }
   } },
-});
+};
+// Miniflare's newer config API replaces the legacy flat options with a
+// workers[] array. Use its official converter when present, while retaining
+// compatibility with older Miniflare releases used by existing lockfiles.
+const runtime = new Miniflare(
+  typeof convertV4MiniflareOptions === 'function'
+    ? convertV4MiniflareOptions(miniflareOptions)
+    : miniflareOptions,
+);
 
 try {
   const kv = await runtime.getKVNamespace('SEO_OVERRIDES');
