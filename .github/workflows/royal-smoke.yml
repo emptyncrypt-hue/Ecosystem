@@ -82,7 +82,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npm audit --json > "$RUNNER_TEMP/royal-smoke-npm-audit.json"
+          npm audit --prefix services/seo-agent --json > "$RUNNER_TEMP/royal-smoke-npm-audit.json"
           audit_status=$?
           set -e
           node --input-type=module - "$RUNNER_TEMP/royal-smoke-npm-audit.json" "$audit_status" <<'NODE'
