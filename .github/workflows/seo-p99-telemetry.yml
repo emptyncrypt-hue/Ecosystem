@@ -1,0 +1,106 @@
+name: DuneSub SEO p99 telemetry stream
+
+on:
+  workflow_dispatch:
+    inputs:
+      window_hours:
+        description: Cloudflare telemetry lookback window
+        required: true
+        default: "24"
+        type: choice
+        options: ["6", "24", "72"]
+      min_p99_samples:
+        description: Minimum paired samples required to mark p99 valid
+        required: true
+        default: "1000"
+        type: choice
+        options: ["100", "500", "1000", "5000"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-p99-telemetry
+  cancel-in-progress: false
+
+jobs:
+  export-p99:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WINDOW_HOURS: ${{ inputs.window_hours }}
+      MIN_P99_SAMPLES: ${{ inputs.min_p99_samples }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate telemetry credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
+          test -n "$CF_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
+      - name: Test p99 metrics stream logic
+        run: node --test test/seo-p99-metrics.test.mjs
+      - name: Query Cloudflare Workers event telemetry per service
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOW_MS="$(date +%s%3N)"
+          FROM_MS="$((NOW_MS - WINDOW_HOURS * 3600000))"
+          printf '{"success":true,"result":{"run":{"timeframe":{"from":%s,"to":%s}},"events":{"events":[]}}}' "$FROM_MS" "$NOW_MS" > "$RUNNER_TEMP/cf-response.json"
+          for SERVICE in dunesub-seo-agent dunesub-seo-injector plammih-portfolio; do
+            jq -n --arg id "dunesub-p99-${GITHUB_RUN_ID}-${SERVICE}" --arg service "$SERVICE" --argjson from "$FROM_MS" --argjson to "$NOW_MS" '{
+              queryId: $id,
+              timeframe: {from: $from, to: $to},
+              view: "events",
+              dry: true,
+              limit: 1000,
+              parameters: {
+                datasets: ["cloudflare-workers"],
+                filters: [{key: "$metadata.service", operation: "eq", type: "string", value: $service}],
+                groupBys: []
+              }
+            }' > "$RUNNER_TEMP/cf-query.json"
+            curl --fail-with-body --silent --show-error \
+              -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/observability/telemetry/query" \
+              -H "Authorization: Bearer $CF_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @"$RUNNER_TEMP/cf-query.json" \
+              > "$RUNNER_TEMP/cf-service-response.json"
+            jq -e '.success == true and (.result.events.events | type == "array")' \
+              "$RUNNER_TEMP/cf-service-response.json" >/dev/null
+            jq -s '.[0] * {result: (.[0].result * {events: {events: ((.[0].result.events.events // []) + (.[1].result.events.events // []))}})}' \
+              "$RUNNER_TEMP/cf-response.json" "$RUNNER_TEMP/cf-service-response.json" > "$RUNNER_TEMP/cf-response-next.json"
+            mv "$RUNNER_TEMP/cf-response-next.json" "$RUNNER_TEMP/cf-response.json"
+          done
+          jq -e '.result.events.events | length > 0' "$RUNNER_TEMP/cf-response.json" >/dev/null
+      - name: Emit privacy-minimized ordered p99 JSONL stream
+        id: metrics
+        shell: bash
+        run: |
+          set +e
+          MIN_P99_SAMPLES="$MIN_P99_SAMPLES" node scripts/seo-p99-metrics.mjs "$RUNNER_TEMP/cf-response.json" \
+            > "$RUNNER_TEMP/seo-p99-metrics.jsonl"
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then exit "$status"; fi
+          echo "validity_exit=$status" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/seo-p99-metrics.jsonl" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Ordered p99 metrics stream" >> "$GITHUB_STEP_SUMMARY"
+          echo "Validity exit: $status (3 means one or more services are below the minimum sample threshold)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload agent-consumable metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dunesub-seo-p99-${{ github.run_id }}
+          path: ${{ runner.temp }}/seo-p99-metrics.jsonl
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enforce p99 validity before merge
+        if: steps.metrics.outputs.validity_exit != '0'
+        shell: bash
+        run: |
+          echo "p99 evidence is insufficient. Do not treat this run as merge approval."
+          exit 1
